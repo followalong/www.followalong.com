@@ -124,6 +124,8 @@ module.exports = {
         // The status bar and the home indicator; 0px where there is neither.
         'safe-top': 'env(safe-area-inset-top, 0px)',
         'safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+        // The app bar's full height: bar plus the status bar above it.
+        'below-bar': 'calc(58px + env(safe-area-inset-top, 0px))',
         // The gap under the tab bar's labels and under a sheet's buttons. The
         // home indicator sits inside it; the two are never added together.
         'tab-bar-foot': 'max(24px, env(safe-area-inset-bottom, 0px))',
