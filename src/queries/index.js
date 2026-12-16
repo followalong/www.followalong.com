@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser'
 import linkifyHtml from 'linkify-html'
 import { ADAPTERS, None } from './addons.js'
+import ManifestAddon, { isManifestType, typeForManifest } from '../adapters/addons/manifest.js'
 import HostedAdapter, { SAYS } from '../adapters/hosted.js'
 import SORT_BY_ORDER from './sorters/sort-by-order.js'
 import SORT_BY_TIME from './sorters/sort-by-time.js'
@@ -174,6 +175,8 @@ const getAttr = (obj, attr, baseObj = false) => {
 
 class Queries {
   constructor (options) {
+    this.registry = { manifests: [], revision: 0 }
+
     for (const key in options) {
       this[key] = options[key]
     }
@@ -968,6 +971,12 @@ class Queries {
   }
 
   adapterForAddonForIdentity (identity, addon) {
+    if (isManifestType(addon.type)) {
+      const manifest = this.registry.manifests.find((one) => typeForManifest(one) === addon.type)
+
+      return new ManifestAddon({ manifest }, addon)
+    }
+
     const Adapter = ADAPTERS.find((Adapter) => Adapter.name === addon.type) || None
     const adapter = new Adapter({ fetch: this.fetch, awsClient: this.awsClient }, addon)
 
@@ -975,7 +984,7 @@ class Queries {
   }
 
   addonAdaptersForIdentity (identity) {
-    return this._memo(identity, 'addonAdapters', () => {
+    return this._memo(identity, `addonAdapters ${this.registry.revision}`, () => {
       return this.state.findAll(identity.id, 'addons')
         .map((addon) => this.adapterForAddonForIdentity(identity, addon))
     }, ['addons'])
@@ -996,11 +1005,24 @@ class Queries {
   availableAddonAdaptersForIdentity (identity) {
     const installed = this.addonsForIdentity(identity)
 
-    return ADAPTERS.map((Adapter) => {
+    const builtIn = ADAPTERS.map((Adapter) => {
       const addon = installed.find((a) => a.type === Adapter.name)
 
       return new Adapter({ fetch: this.fetch, awsClient: this.awsClient }, addon || {})
     })
+
+    // One the registry has dropped is listed while it is installed, or it
+    // could never be uninstalled.
+    const types = new Set(this.registry.manifests.map(typeForManifest)
+      .concat(installed.map((a) => a.type).filter(isManifestType)))
+
+    return builtIn.concat([...types].map((type) => {
+      return this.adapterForAddonForIdentity(identity, installed.find((a) => a.type === type) || { type })
+    }))
+  }
+
+  usesRegistry (identity) {
+    return this.addonsForIdentity(identity).some((addon) => isManifestType(addon.type))
   }
 
   isFunctionSupportedByAddon (addon, funcName) {
@@ -1018,7 +1040,11 @@ class Queries {
       labels.push('Signal')
     }
 
-    return labels
+    if (this.isFunctionSupportedByAddon(addon, 'entryMeta')) {
+      labels.push('Summary')
+    }
+
+    return [...new Set(labels.concat(addon.labels || []))]
   }
 
   linkify (text) {
@@ -1041,7 +1067,10 @@ class Queries {
     const addonAdapters = this.addonAdaptersForActionForIdentity(identity, 'entryMeta')
 
     return addonAdapters
-      .map((meta) => meta.entryMeta(entry, { contentForEntry: this.contentForEntry }))
+      .map((meta) => meta.entryMeta(entry, {
+        contentForEntry: this.contentForEntry,
+        rawContentForEntry: this.rawContentForEntry
+      }))
       .filter((meta) => meta)
       .map((meta) => {
         return { content: this.sanitizeCopy(meta.content) }

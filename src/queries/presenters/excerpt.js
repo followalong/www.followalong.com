@@ -28,6 +28,12 @@ const ENTITIES = {
   nbsp: ' '
 }
 
+// Where one run of words stops and the next starts, with or without a full stop.
+const BLOCK = /<\/?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|td|th|tr|ul)\b[^>]*>/gi
+
+// A full stop inside "2.0" or "example.com" ends nothing.
+const SENTENCE = /\S.*?[.!?]+["'”’)\]]*(?=\s|$)/g
+
 const decode = (text) => {
   return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, body) => {
     if (body[0] === '#') {
@@ -50,20 +56,25 @@ const plainText = (html) => {
     .trim()
 }
 
+// Plain text with one block per line.
+const textByBlock = (html) => {
+  return `${html}`.replace(NOT_WORDS, ' ')
+    .split(BLOCK)
+    .map(plainText)
+    .filter(Boolean)
+    .join('\n')
+}
+
 export default (html) => {
   if (!html) return ''
 
   const text = plainText(html)
-  const sentences = text.match(/[^.!?]+[.!?]+/g)
-  // Each match carries the space that followed the previous full stop, so
-  // they are trimmed before joining rather than run together with a second.
-  const taken = sentences
-    ? sentences.slice(0, 2).map((one) => one.trim()).join(' ')
-    : text
+  const sentences = text.match(SENTENCE)
+  const taken = sentences ? sentences.slice(0, 2).join(' ') : text
 
   if (taken.length <= MAX) return taken
 
   return `${taken.slice(0, MAX).replace(/\s+\S*$/, '')}…`
 }
 
-export { plainText }
+export { plainText, textByBlock }

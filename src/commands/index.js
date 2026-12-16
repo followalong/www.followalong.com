@@ -960,6 +960,10 @@ class Commands {
     this.track(identity, 'addons', addon.id, 'configure', { type: addon.type, data: addon.data || {} })
   }
 
+  refreshRegistry () {
+    return this.queries.registry.refresh()
+  }
+
   removeAddonFromIdentity (identity, addon) {
     this.track(identity, 'addons', addon.id, 'delete')
   }

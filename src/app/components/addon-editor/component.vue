@@ -9,7 +9,7 @@
         :key="`${addon.id}-label-${label}`"
         status="tag"
       >
-        <span v-html="label" />
+        {{ label }}
       </StatusPill>
     </div>
 

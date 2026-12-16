@@ -10,6 +10,16 @@ describe('excerptForEntry', () => {
       .toEqual('One thing. Two things.')
   })
 
+  test('does not end a sentence inside a number or a name', () => {
+    expect(queries.excerptForEntry(entry('<p>RSS 2.0 is on example.com today. It costs $1.50 now! Three things.</p>')))
+      .toEqual('RSS 2.0 is on example.com today. It costs $1.50 now!')
+  })
+
+  test('ends a sentence after its closing quote', () => {
+    expect(queries.excerptForEntry(entry('<p>She said "go." (He went.) They left.</p>')))
+      .toEqual('She said "go." (He went.)')
+  })
+
   test('reads the same places the full content comes from', () => {
     expect(queries.excerptForEntry({ data: { description: 'From a description.' } }))
       .toEqual('From a description.')

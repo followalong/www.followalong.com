@@ -81,6 +81,10 @@ export default {
         return this.app.queries.labelsForAddon(addon).includes(this.selected)
       })
     }
+  },
+
+  created () {
+    this.app.commands.refreshRegistry()
   }
 }
 </script>

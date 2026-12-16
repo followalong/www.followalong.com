@@ -177,6 +177,7 @@ import runners from '../state/runners.js'
 import Queries from '../queries/index.js'
 import WakeLock from '../adapters/wake-lock.js'
 import KeychainAdapter from '../adapters/keychain.js'
+import Registry from '../adapters/registry.js'
 import buildFetch from '../adapters/fetch.js'
 import { AwsClient } from 'aws4fetch'
 
@@ -269,6 +270,11 @@ export default {
       type: Function,
       default: (url, init) => window.fetch(url, init)
     },
+    // The add-on registry's own fetch, which no feed proxy sits in front of.
+    registryFetch: {
+      type: Function,
+      default: (url) => window.fetch(url)
+    },
     openPage: {
       type: Function,
       default: openPage
@@ -301,7 +307,8 @@ export default {
       fetch: this.fetch,
       state: this.state,
       awsClient: this.awsClient,
-      hostedFetch: this.hostedFetch
+      hostedFetch: this.hostedFetch,
+      registry: new Registry({ fetch: this.registryFetch })
     })
     const commands = new Commands({
       fetch: this.fetch,
@@ -409,6 +416,8 @@ export default {
     },
 
     identity (val) {
+      if (val && this.queries.usesRegistry(val)) this.commands.refreshRegistry()
+
       if (val && this.automaticFetch) {
         setTimeout(() => this.pollFeeds(), 10)
       }
