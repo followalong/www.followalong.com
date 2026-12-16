@@ -77,17 +77,27 @@
     </div>
 
     <div
-      v-else-if="shownEntries.length"
+      v-else-if="shownItems.length"
       class="flex flex-col gap-0"
     >
-      <FeedEntry
-        v-for="entry in shownEntries"
-        :key="`entry-${entry.id}`"
-        :app="app"
-        :identity="identity"
-        :entry="entry"
-        @play="$emit('play', $event)"
-      />
+      <template
+        v-for="item in shownItems"
+        :key="`entry-${item[0].id}`"
+      >
+        <StoryCard
+          v-if="item.length > 1"
+          :app="app"
+          :identity="identity"
+          :entries="item"
+        />
+        <FeedEntry
+          v-else
+          :app="app"
+          :identity="identity"
+          :entry="item[0]"
+          @play="$emit('play', $event)"
+        />
+      </template>
     </div>
 
     <EmptyState v-else-if="$route.params.signal === 'saved'">
@@ -120,6 +130,7 @@
 
 <script>
 import FeedEntry from '../../components/feed-entry/component.vue'
+import StoryCard from '../../components/story-card/component.vue'
 import NewBar from '../../components/new-bar/component.vue'
 import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
@@ -131,6 +142,8 @@ const DISTANCE_FROM_BOTTOM = 500
 // Shared with the data layer, which reads it to decide whether a sweep may
 // show what it brought.
 const LIMIT = RIVER_PAGE
+// Lets a sweep write its entries before they are looked through once.
+const GROUP_AFTER_MS = 100
 
 export default {
   components: {
@@ -138,7 +151,8 @@ export default {
     Card,
     EmptyState,
     FeedEntry,
-    NewBar
+    NewBar,
+    StoryCard
   },
 
   props: ['app', 'identity'],
@@ -148,6 +162,8 @@ export default {
   data () {
     return {
       limit: LIMIT,
+      // Ids of the entries in each story. Found after the list is drawn.
+      stories: [],
       infiniteScrollListener: this.infiniteScroll()
     }
   },
@@ -176,8 +192,32 @@ export default {
       return this.app.queries.filterNonNewEntries(this.identity, this.entries)
     },
 
-    shownEntries () {
-      return this.riverEntries.slice(0, this.limit)
+    // On Home alone, and only with the Stories add-on.
+    hasStories () {
+      return this.$route.params.signal === 'home' && !!this.app.queries.storyAddonForIdentity(this.identity)
+    },
+
+    // What the river draws: each item is a story's entries, oldest first, or
+    // one entry. A story stands where its first entry would.
+    riverItems () {
+      const stories = this.hasStories ? this.stories : []
+
+      if (!stories.length) return this.riverEntries.map((entry) => [entry])
+
+      const byId = new Map(this.riverEntries.map((entry) => [entry.id, entry]))
+      const storyOf = new Map()
+
+      stories.forEach((ids) => {
+        const entries = ids.map((id) => byId.get(id)).filter(Boolean)
+
+        entries.forEach(({ id }) => storyOf.set(id, entries))
+      })
+
+      return [...new Set(this.riverEntries.map((entry) => storyOf.get(entry.id) || [entry]))]
+    },
+
+    shownItems () {
+      return this.riverItems.slice(0, this.limit)
     },
 
     // On the river only: a saved list is not where someone meets the app.
@@ -202,6 +242,9 @@ export default {
   },
 
   watch: {
+    riverEntries: { immediate: true, handler: 'findStories' },
+    hasStories: 'findStories',
+
     // A different list, read from its own beginning.
     listKey () {
       this.limit = LIMIT
@@ -219,9 +262,20 @@ export default {
   unmounted () {
     window.removeEventListener('scroll', this.infiniteScrollListener)
     this.endPullToRefresh()
+    clearTimeout(this.finding)
   },
 
   methods: {
+    findStories () {
+      clearTimeout(this.finding)
+
+      if (!this.hasStories) return
+
+      this.finding = setTimeout(() => {
+        this.stories = this.app.queries.storiesForEntries(this.identity, this.riverEntries)
+      }, GROUP_AFTER_MS)
+    },
+
     startPullToRefresh () {
       PullToRefresh.init({
         mainElement: 'body',
@@ -243,7 +297,7 @@ export default {
       let loading = false
 
       return () => {
-        if (loading || this.limit >= this.riverEntries.length) {
+        if (loading || this.limit >= this.riverItems.length) {
           return
         }
 

@@ -1,5 +1,6 @@
 import Adapter from './adapter.js'
 import summarize from './summarize.js'
+import stories, { isEnglish, partsOf } from './stories.js'
 import { textByBlock } from '../../queries/presenters/excerpt.js'
 
 const PREFIX = 'manifest:'
@@ -25,6 +26,24 @@ const ENGINES = new Map([
         return picked.length ? { content: `<p>${escape(picked.join(' '))}</p>` } : undefined
       }
     })
+  }],
+
+  ['stories', {
+    accepts: ({ hours, similarity, sharedWords, stopWords, loadedWords }) => {
+      return isWithin(hours, 1, 168) && isWithin(similarity, 0.2, 1) &&
+        Number.isInteger(sharedWords) && isWithin(sharedWords, 2, 5) &&
+        isTextList(stopWords) && isTextList(loadedWords)
+    },
+
+    actions: (options) => {
+      const loadedWords = new Set(options.loadedWords)
+
+      return {
+        stories: stories(options),
+        partsOf: (title) => partsOf(title, loadedWords),
+        isEnglish: (item) => isEnglish(item, options)
+      }
+    }
   }]
 ])
 

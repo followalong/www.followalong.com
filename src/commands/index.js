@@ -909,6 +909,22 @@ class Commands {
     this.track(identity, 'entries', entry.id, 'markUnread')
   }
 
+  markStoryAsReadForIdentity (identity, entries) {
+    this.queries.unreadEntries(entries).forEach((entry) => this.markEntryAsReadForIdentity(identity, entry))
+  }
+
+  markStoryAsUnreadForIdentity (identity, entries) {
+    entries.forEach((entry) => this.markEntryAsUnreadForIdentity(identity, entry))
+  }
+
+  judgeTone (titles) {
+    this.queries.tone.want(titles)
+  }
+
+  allowTone () {
+    this.queries.tone.allow()
+  }
+
   // The moment decides, not the order the log is folded in, so it is written
   // down rather than left to be inferred from where the event lands.
   saveEntryForIdentity (identity, entry) {
@@ -958,6 +974,9 @@ class Commands {
 
   saveAddonForIdentity (identity, addon) {
     this.track(identity, 'addons', addon.id, 'configure', { type: addon.type, data: addon.data || {} })
+
+    // Its description names the download, so installing it here agrees to it.
+    if (this.queries.adapterForAddonForIdentity(identity, addon).stories) this.allowTone()
   }
 
   refreshRegistry () {
@@ -966,6 +985,8 @@ class Commands {
 
   removeAddonFromIdentity (identity, addon) {
     this.track(identity, 'addons', addon.id, 'delete')
+
+    if (addon.stories) this.queries.tone.forget()
   }
 
   // The owner is whoever is playing. More than one thing can be, so the one

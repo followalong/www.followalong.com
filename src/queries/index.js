@@ -9,10 +9,11 @@ import SORT_BY_FEED_TITLE from './sorters/sort-by-feed-title.js'
 import SORT_BY_NEED_TO_UPDATE from './sorters/sort-by-need-to-update.js'
 import sanitizeContent from './presenters/sanitize-content.js'
 import UnkeyableEntryError from './unkeyable-entry-error.js'
-import excerpt from './presenters/excerpt.js'
+import excerpt, { plainText } from './presenters/excerpt.js'
 import { sessionsIn, deaths } from './sessions.js'
 import { isVideoFeedUrl } from './channel-icon.js'
 import { PUBLIC_URL } from './public-url.js'
+import siteOf, { sourceName } from './site-of.js'
 
 // How long a feed is considered fresh. The poll ticks more often than this
 // so a feed that just came out of backoff is picked up promptly.
@@ -75,6 +76,14 @@ const parser = new XMLParser({
     return ['entry', 'item'].indexOf(name) !== -1
   }
 })
+
+// What the Stories add-on reads of an entry. Kept by the entry's data, which
+// an update replaces, because marking an entry as read asks for all of them.
+const STORY_ITEMS = new WeakMap()
+const STORY_TEXT = 400
+
+// Enough of the markup to hold that much text, less a tag it was cut inside.
+const openingOf = (html) => plainText(`${html}`.slice(0, STORY_TEXT * 10).replace(/<[^>]*$/, '')).slice(0, STORY_TEXT)
 
 const hostFor = (url) => {
   try {
@@ -594,7 +603,8 @@ class Queries {
   linkForEntry (entry) {
     return getAttr(entry, 'link.href') ||
       getAttr(entry, 'url.href') ||
-      getAttr(entry, 'link.@_href')
+      getAttr(entry, 'link.@_href') ||
+      hrefOf(getAttr(entry, 'link'))
   }
 
   titleForFeed (feed) {
@@ -1075,6 +1085,64 @@ class Queries {
       .map((meta) => {
         return { content: this.sanitizeCopy(meta.content) }
       })
+  }
+
+  storyAddonForIdentity (identity) {
+    return this.addonAdapterForActionForIdentity(identity, 'stories')
+  }
+
+  storyItemForEntry (identity, entry) {
+    if (!STORY_ITEMS.has(entry.data)) {
+      const feed = this.feedForIdentity(identity, entry.feedId)
+      const site = siteOf(this.linkForEntry(entry))
+
+      STORY_ITEMS.set(entry.data, {
+        id: entry.id,
+        title: plainText(this.titleForEntry(entry) || ''),
+        text: openingOf(this.rawContentForEntry(entry)),
+        time: this.dateForEntry(entry).getTime() || 0,
+        source: site || entry.feedId,
+        name: sourceName(plainText(this.titleForFeed(feed)), site),
+        language: textOnly(getAttr(feed, 'language'))
+      })
+    }
+
+    return STORY_ITEMS.get(entry.data)
+  }
+
+  // The ids of the entries in each story. Audio and video stay out: a story
+  // opens its entries in the reader, which plays neither.
+  storiesForEntries (identity, entries) {
+    const addon = this.storyAddonForIdentity(identity)
+
+    if (!addon) return []
+
+    const items = entries
+      .filter((entry) => entry.data && !this.videoForEntry(entry) && !this.audioForEntry(entry))
+      .map((entry) => this.storyItemForEntry(identity, entry))
+
+    return addon.stories(items).map((story) => story.map(({ id }) => id))
+  }
+
+  // One row per entry of a story. `tone` is missing until it is known.
+  rowsForStory (identity, entries) {
+    const addon = this.storyAddonForIdentity(identity)
+
+    return entries.map((entry) => {
+      const item = this.storyItemForEntry(identity, entry)
+      const english = !!addon && addon.isEnglish(item)
+
+      return {
+        entry,
+        source: item.source,
+        name: item.name,
+        image: this.imageForEntry(entry) || '',
+        title: item.title,
+        parts: english ? addon.partsOf(item.title) : [{ text: item.title }],
+        english,
+        tone: english ? this.tone.scoreFor(item.title) : undefined
+      }
+    })
   }
 
   lastReadDateForFeed (identity, feed) {

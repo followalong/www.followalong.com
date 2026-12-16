@@ -58,6 +58,7 @@ describe('Read the terms and privacy', () => {
 
       expect(title()).toEqual('Privacy')
       expect(app.text()).toContain('readable by the service')
+      expect(app.text()).toContain('Hugging Face')
     })
   })
 })

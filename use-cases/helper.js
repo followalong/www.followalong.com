@@ -64,6 +64,7 @@ const mountApp = (options) => {
         awsClient: options.awsClient || (() => ({ fetch: () => Promise.resolve(s3Response({ status: 404, body: '<Error><Code>NoSuchKey</Code></Error>' })) })),
         hostedFetch: options.hostedFetch || (() => Promise.reject(new TypeError('Failed to fetch'))),
         registryFetch: options.registryFetch || (() => Promise.reject(new TypeError('Failed to fetch'))),
+        tone: options.tone,
         openPage: options.openPage || vi.fn(() => true),
         saveFile: options.saveFile || vi.fn(() => Promise.resolve(true)),
         // The web, unless a spec hands it the iOS build's App Store.

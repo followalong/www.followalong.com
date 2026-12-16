@@ -147,6 +147,8 @@ export default defineConfig({
         // so the padding that keeps the picture cache small does not apply, and
         // without them an offline start renders in whatever the system has.
         globPatterns: ['**/*.{js,css,html,ico,jpeg,jpg,png,svg,woff2}'],
+        // Only for readers with the Stories add-on.
+        globIgnores: ['**/tone.worker*'],
         // The page a native build frames a YouTube video through. It takes
         // its video in the query, so the precache does not match it and the
         // fallback would answer with the app.
@@ -179,6 +181,7 @@ export default defineConfig({
       }
     })
   ],
+  worker: { format: 'es' },
   test: {
     globals: true,
     environment: 'jsdom',

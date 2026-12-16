@@ -71,3 +71,14 @@ describe('ManifestAddon', () => {
     expect(addon.rss).toBeUndefined()
   })
 })
+
+describe('a stories manifest', () => {
+  const OPTIONS = { hours: 48, similarity: 0.35, sharedWords: 2, stopWords: ['the'], loadedWords: ['unproven'] }
+  const options = (change) => isManifest({ ...MANIFEST, engine: 'stories', options: { ...OPTIONS, ...change } })
+
+  test('takes whole options and refuses ones out of range', () => {
+    expect(options()).toEqual(true)
+    ;[{ hours: 0 }, { similarity: 0.1 }, { sharedWords: 1 }, { sharedWords: 2.5 }, { stopWords: 'the' }, { loadedWords: undefined }]
+      .forEach((change) => expect(options(change)).toEqual(false))
+  })
+})

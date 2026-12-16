@@ -19,7 +19,7 @@
 import PageBody from '../../components/page-body/component.vue'
 import ArticleCard from '../../components/article-card/component.vue'
 
-const CHANGED = 'October 2, 2026'
+const CHANGED = 'December 16, 2026'
 
 // A first draft for a one-person product. Plain words, one idea a sentence.
 const PARTS = [
@@ -49,7 +49,8 @@ const PARTS = [
       'Most sites do not let a browser fetch a feed directly, so by default the app fetches feeds through our proxy. The proxy sees the address of each feed it fetches. It does not use that to identify you or build a profile.',
       'You can switch to a proxy of your own under Add-ons on the You page.',
       'Pictures, audio and video in an entry load from the site that published them. That site sees the request, as it would in any browser.',
-      'The Add-ons page gets part of its list from GitHub. So does the app as it opens, if you installed an add-on from that list. GitHub sees that request, but not your feeds or what you read.'
+      'The Add-ons page gets part of its list from GitHub. So does the app as it opens, if you installed an add-on from that list. GitHub sees that request, but not your feeds or what you read.',
+      'The Story Coverage add-on downloads a model from Hugging Face once, to judge the tone of headlines on your device. Hugging Face sees that request, but not your feeds or what you read.'
     ]
   },
   {

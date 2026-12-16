@@ -1,0 +1,214 @@
+import { mountApp, describe, story, vi } from './helper.js'
+import Tone from '../src/adapters/addons/tone.js'
+
+const MANIFEST = {
+  id: 'stories-en',
+  title: 'Story Coverage (English)',
+  description: 'Shows one story with every source that covers it.',
+  preview: 'One story, every source',
+  labels: ['English'],
+  engine: 'stories',
+  options: { hours: 48, similarity: 0.35, sharedWords: 2, stopWords: ['the', 'a', 'of', 'for'], loadedWords: ['unproven'] }
+}
+
+const TYPE = 'manifest:stories-en'
+const INSTALLED = `3/addons/777/configure/v2.1 {"type":"${TYPE}","data":{}}`
+
+const SCORES = { 'Regulator approves unproven cancer test': 0.05, 'Regulator approves cancer test': -0.9, 'Regulator approves cancer test today': 0.9 }
+
+const entry = (id, feedId, hour, title, more = {}) => {
+  return `2/entries/${id}/create/v2.1 ${JSON.stringify({ feedId, data: { guid: id, title, link: `https://${feedId}.com/${id}`, pubDate: `2026-12-16T${hour}:00:00Z`, ...more } })}`
+}
+
+const OTHERS = ['Storm closes highway', 'Striker signs contract', 'Museum reopens wing', 'Wheat prices climb', 'Orchestra names conductor', 'Volcano erupts nearby']
+
+const log = (...lines) => ({
+  abc123: {
+    config: {},
+    data: [
+      '0/identities/abc123/create/v2.1',
+      '1/signals/s1/create/v2.1 {"data":{"title":"Home","permalink":"home","order":0}}',
+      ...['alpha', 'beta', 'gamma', 'other'].map((id) => `1/feeds/${id}/create/v2.1 {"url":"https://${id}.com/rss","data":{"title":"Top stories - ${id}","language":"en"}}`),
+      entry('a1', 'alpha', '10', 'Regulator approves unproven cancer test', { description: '<p>The whole alpha article.</p>' }),
+      entry('b1', 'beta', '11', 'Regulator approves cancer test'),
+      entry('c1', 'gamma', '13', 'Regulator approves cancer test today', { description: '<p>The whole gamma article.</p>' }),
+      ...OTHERS.map((title, index) => entry(`o${index}`, 'other', `0${index}`, title)),
+      entry('top', 'other', '14', 'Parliament passes budget'),
+      ...lines
+    ].join('\n')
+  }
+})
+
+describe('See who covers a story', () => {
+  let app
+  let workers
+
+  const registryFetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify({ version: 1, addons: [MANIFEST] })) })
+
+  // The model, answering as it would from its worker.
+  const createWorker = () => {
+    const worker = { terminate: vi.fn(), postMessage: (title) => setTimeout(() => worker.onmessage({ data: { title, score: SCORES[title] } })) }
+
+    workers.push(worker)
+
+    return worker
+  }
+
+  const start = async ({ lines = [INSTALLED], allowed = true, path = '/signals/home' } = {}) => {
+    if (allowed) localStorage.setItem('follow-along-tone', '"on"')
+
+    app = await mountApp({ path, registryFetch, state: log(...lines), tone: new Tone({ createWorker }) })
+    await settle()
+  }
+
+  const settle = async () => {
+    for (let turn = 0; turn < 4; turn++) await app.wait()
+  }
+
+  const shownTitles = () => app.findAll('article h2').map((h2) => h2.text())
+  const readEntries = () => app.vm.queries.entriesForIdentity(app.vm.identity).filter((one) => one.readAt).map(({ id }) => id).sort()
+  const openStory = () => app.click('[aria-label="Open story a1"]')
+
+  beforeEach(() => {
+    localStorage.clear()
+    workers = []
+  })
+
+  describe('With the add-on off', () => {
+    beforeEach(() => start({ lines: [], allowed: false }))
+
+    story('lists every entry, and fetches no model', () => {
+      expect(app.find('[data-story]').exists()).toEqual(false)
+      expect(shownTitles()).toEqual(['Parliament passes budget', 'Regulator approves cancer test today', 'Regulator approves cancer test', 'Regulator approves unproven cancer test'])
+      expect(workers).toHaveLength(0)
+    })
+  })
+
+  describe('Installing it', () => {
+    beforeEach(async () => {
+      await start({ lines: [], allowed: false, path: '/marketplace' })
+      await app.click(`[aria-label="Configure ${TYPE}"]`)
+      await app.submit(`[aria-label="Save ${TYPE}"]`)
+      await app.vm.$router.push('/signals/home')
+      await settle()
+    })
+
+    story('shows the story once, with its tone, where its newest entry was', () => {
+      expect(shownTitles().slice(0, 3)).toEqual(['Parliament passes budget', 'Regulator approves unproven cancer test', 'Volcano erupts nearby'])
+      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from negative to positive')
+    })
+
+    story('gives the old list back when it is uninstalled', async () => {
+      await app.vm.$router.push('/add-ons')
+      await settle()
+      await app.click(`[aria-label="Configure ${TYPE}"]`)
+      await app.click(`[aria-label="Uninstall ${TYPE}"]`)
+      await app.vm.$router.push('/signals/home')
+      await settle()
+
+      expect(app.find('[data-story]').exists()).toEqual(false)
+      expect(shownTitles()).toContain('Regulator approves cancer test today')
+      expect(localStorage.getItem('follow-along-tone')).toEqual(null)
+      expect(localStorage.getItem('follow-along-tone-scores')).toEqual(null)
+    })
+  })
+
+  describe('Opening it', () => {
+    beforeEach(async () => {
+      await start()
+      await openStory()
+    })
+
+    story('lists each source from negative to positive, with its own headline', () => {
+      const rows = app.findAll('[data-story-source]')
+
+      expect(rows.map((row) => row.find('[data-tone]').text())).toEqual(['Negative', 'Neutral', 'Positive'])
+      expect(rows[1].text()).toContain('alpha')
+      expect(rows[1].text()).toContain('Regulator approves unproven cancer test')
+      expect(app.text()).toContain('Tone is a guess')
+      expect(rows[1].find('[aria-label="Open alpha"]').classes()).not.toContain('bg-primary')
+    })
+
+    story('marks a loaded word', () => {
+      expect(app.findAll('mark').map((mark) => mark.text())).toEqual(['unproven'])
+      expect(app.find('[data-marks-note]').exists()).toEqual(true)
+    })
+
+    story('opens a source in the reader, then comes back to the story', async () => {
+      await app.click('[aria-label="Open gamma"]')
+      expect(app.find('[aria-label="Content for c1"]').text()).toEqual('The whole gamma article.')
+      expect(app.findAll('[data-sheet]')).toHaveLength(1)
+
+      await app.click('[data-reader-done]')
+      expect(readEntries()).toEqual(['c1'])
+      expect(app.findAll('[data-story-source]')).toHaveLength(3)
+    })
+
+    story('links to a source that has no text', () => {
+      expect(app.find('[aria-label="Open beta"]').attributes('href')).toEqual('https://beta.com/b1')
+    })
+
+    story('saves one of its entries', async () => {
+      await app.click('[data-story-source] [aria-label="Save a1"]')
+
+      expect(app.vm.queries.savedEntriesForIdentity(app.vm.identity).map(({ id }) => id)).toEqual(['a1'])
+    })
+
+    story('marks every source as read when it is done', async () => {
+      await app.click('[data-story-done]')
+      await settle()
+
+      expect(readEntries()).toEqual(['a1', 'b1', 'c1'])
+      expect(shownTitles()).not.toContain('Regulator approves cancer test today')
+    })
+  })
+
+  story('marks the whole story as read and unread from its card', async () => {
+    // Read entries sort last, so the rest are read for it to stay on the page.
+    const others = ['top', ...OTHERS.map((_, index) => `o${index}`)]
+
+    await start({ lines: [INSTALLED, ...others.map((id) => `4/entries/${id}/markRead/v2.1`)] })
+    await app.click('[aria-label="Mark as read story a1"]')
+    expect(readEntries()).toEqual(expect.arrayContaining(['a1', 'b1', 'c1']))
+
+    await settle()
+    await app.click('[aria-label="Mark as unread story a1"]')
+    expect(readEntries()).toEqual(others.sort())
+  })
+
+  describe('On a device that has not agreed to the download', () => {
+    beforeEach(() => start({ allowed: false }))
+
+    story('shows the sources in a plain row, with no tone', async () => {
+      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources')
+      expect(app.find('[data-tone-scale]').exists()).toEqual(false)
+      expect(workers).toHaveLength(0)
+
+      await openStory()
+      expect(app.find('[data-tone]').exists()).toEqual(false)
+    })
+
+    story('gets the model when asked', async () => {
+      await openStory()
+      await app.click('[data-allow-tone]')
+      await settle()
+
+      expect(app.findAll('[data-tone]')).toHaveLength(3)
+    })
+  })
+
+  story('counts a source that posts twice once', async () => {
+    await start({ lines: [INSTALLED, entry('b2', 'beta', '12', 'Regulator approves cancer test')] })
+
+    expect(app.find('[data-story-kicker]').text()).toContain('3 sources')
+    await openStory()
+    expect(app.findAll('[data-story-source]')).toHaveLength(4)
+  })
+
+  story('leaves a feed page as it was', async () => {
+    await start({ path: '/https://alpha.com/rss' })
+
+    expect(app.find('[data-story]').exists()).toEqual(false)
+    expect(shownTitles()).toEqual(['Regulator approves unproven cancer test'])
+  })
+})
