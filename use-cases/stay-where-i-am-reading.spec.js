@@ -85,11 +85,19 @@ describe('Stay where I am reading the river', () => {
     window.dispatchEvent(new Event('scroll'))
     await app.wait()
 
+    // From here the cards run past the screen, and time has passed.
+    Object.defineProperty(document.body, 'scrollHeight', { configurable: true, value: 10000 })
+    vi.advanceTimersByTime(100)
+
     app.vm.commands.track(app.vm.identity, 'entries', null, 'create', {
       feedId: '543',
       data: { guid: 'later', title: 'Arrived while reading' }
     })
     await app.wait()
+  })
+
+  afterEach(() => {
+    delete document.body.scrollHeight
   })
 
   story('holds what arrived behind the bar and keeps the cards I scrolled to', () => {

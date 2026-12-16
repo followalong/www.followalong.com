@@ -6,3 +6,9 @@ import { webcrypto } from 'crypto'
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true })
 }
+
+// jsdom lays nothing out, so it has no ResizeObserver and nothing to report.
+globalThis.ResizeObserver = class {
+  observe () {}
+  disconnect () {}
+}

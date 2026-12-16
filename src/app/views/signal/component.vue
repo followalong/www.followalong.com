@@ -163,8 +163,7 @@ export default {
     return {
       limit: LIMIT,
       // Ids of the entries in each story. Found after the list is drawn.
-      stories: [],
-      infiniteScrollListener: this.infiniteScroll()
+      stories: []
     }
   },
 
@@ -250,17 +249,30 @@ export default {
       this.limit = LIMIT
       this.app.commands.showNewEntries(this.identity)
       this.app.commands.scrollToTop()
+    },
+
+    // Entries past the limit arrive without changing the list's size.
+    'riverItems.length': {
+      handler: 'infiniteScroll',
+      flush: 'post'
     }
   },
 
   mounted () {
     this.app.commands.showNewEntries(this.identity)
-    window.addEventListener('scroll', this.infiniteScrollListener)
+    window.addEventListener('scroll', this.infiniteScroll)
+    window.addEventListener('resize', this.infiniteScroll)
+    // A frame later, because growing the list inside the observer's own
+    // callback is reported as a loop error.
+    this.sizeObserver = new ResizeObserver(() => requestAnimationFrame(this.infiniteScroll))
+    this.sizeObserver.observe(this.$el)
     this.startPullToRefresh()
   },
 
   unmounted () {
-    window.removeEventListener('scroll', this.infiniteScrollListener)
+    window.removeEventListener('scroll', this.infiniteScroll)
+    window.removeEventListener('resize', this.infiniteScroll)
+    this.sizeObserver.disconnect()
     this.endPullToRefresh()
     clearTimeout(this.finding)
   },
@@ -289,30 +301,17 @@ export default {
       PullToRefresh.destroyAll()
     },
 
-    // Scroll fires once a frame, and each bump re-renders the river, so the
-    // guard has to actually close. It never did: LOADING was only ever set
-    // back to false, which let one flick queue a render per frame and add
-    // hundreds of cards.
+    // Also run when the list or the window changes size: a page that fits on
+    // the screen never scrolls.
     infiniteScroll () {
-      let loading = false
+      if (this.limit >= this.riverItems.length) return
 
-      return () => {
-        if (loading || this.limit >= this.riverItems.length) {
-          return
-        }
+      const documentHeight = document.body.scrollHeight
+      const windowHeight = window.innerHeight || document.documentElement.clientHeight
+      const windowScrolled = Math.max(window.pageYOffset || 0, document.documentElement.scrollTop)
 
-        const documentHeight = document.body.scrollHeight
-        const windowHeight = window.innerHeight || document.documentElement.clientHeight
-        const windowScrolled = Math.max(window.pageYOffset || 0, document.documentElement.scrollTop)
-
-        if (documentHeight - windowScrolled - windowHeight < DISTANCE_FROM_BOTTOM) {
-          loading = true
-          this.limit += LIMIT
-
-          setTimeout(() => {
-            loading = false
-          }, 100)
-        }
+      if (documentHeight - windowScrolled - windowHeight < DISTANCE_FROM_BOTTOM) {
+        this.limit += LIMIT
       }
     },
 
