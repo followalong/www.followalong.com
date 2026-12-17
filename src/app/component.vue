@@ -625,9 +625,9 @@ export default {
       if (opener?.isConnected) opener.focus()
     },
 
-    onSearch (q) {
+    onSearch (address) {
       this.closeSearch()
-      this.search(q)
+      if (address) this.$router.push(`/${address}`)
     },
 
     openSearchEntry (entry) {
@@ -651,11 +651,6 @@ export default {
       }
     },
 
-    search (q) {
-      if (q.toLowerCase().indexOf('http') !== -1) {
-        this.$router.push(`/${q}`)
-      }
-    },
     setIdentity (identity) {
       this.identity = identity
     }

@@ -20,7 +20,7 @@
       <form
         aria-label="Search"
         class="flex-1"
-        @submit.prevent="$emit('search', q)"
+        @submit.prevent="$emit('search', address)"
       >
         <SearchBox
           ref="box"
@@ -47,14 +47,14 @@
         </p>
 
         <template v-else>
-          <template v-if="looksLikeUrl">
+          <template v-if="address">
             <h2 :class="HEADING">
               Open as a feed
             </h2>
             <ListRow
               :title="q.trim()"
               meta="Try this address"
-              :to="`/${q.trim()}`"
+              :to="`/${address}`"
               @click="$emit('close')"
             />
           </template>
@@ -88,7 +88,7 @@
           </template>
 
           <p
-            v-if="!looksLikeUrl && !matchingFeeds.length && !matchingEntries.length"
+            v-if="!address && !matchingFeeds.length && !matchingEntries.length"
             class="px-4 py-5 text-body text-ink-secondary"
           >
             Nothing matches “{{ q.trim() }}”. Paste an RSS URL to follow something
@@ -120,8 +120,20 @@ export default {
       return this.q.trim().toLowerCase()
     },
 
-    looksLikeUrl () {
-      return /^https?:\/\//.test(this.needle) || /^[^\s]+\.[^\s]{2,}/.test(this.needle)
+    address () {
+      const input = this.q.trim()
+      if (!input || /\s/.test(input)) return ''
+
+      const hasScheme = /^https?:\/\//i.test(input)
+      const address = hasScheme ? input : `https://${input}`
+
+      if (!hasScheme && !/^[^/:?#@\\]+\.[^/:?#@\\]+(?::\d+)?(?:[/?#]|$)/.test(input)) return ''
+
+      try {
+        return new URL(address).href
+      } catch {
+        return ''
+      }
     },
 
     feeds () {
