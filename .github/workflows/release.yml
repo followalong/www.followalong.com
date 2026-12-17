@@ -1,16 +1,17 @@
 name: Release
 
-# A version tag sends the iOS app to TestFlight and publishes the notarized Mac app as the
-# GitHub release of that tag. Run by hand, it sends the chosen ref to TestFlight, and on a
-# tag it makes the Mac release too. The steps live in dallasread/releases, which 66 Scripts
-# and Reviewer call as well. Another owner's repo cannot inherit secrets, so each is named.
+# Main pushes, version tags, and manual runs send the iOS app to TestFlight after CI passes.
+# Only tag runs publish the notarized Mac app. The shared steps live in dallasread/releases.
+# Another owner's repo cannot inherit secrets, so each is named.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
 concurrency:
   group: release
+  queue: max
 
 permissions:
   contents: read
