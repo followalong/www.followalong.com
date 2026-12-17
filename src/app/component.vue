@@ -33,6 +33,7 @@
         </button>
 
         <button
+          ref="searchButton"
           type="button"
           aria-label="Open search"
           class="h-touch w-touch -mr-2 flex items-center justify-end text-chrome-icon"
@@ -65,6 +66,20 @@
       :identity="identity"
       @close="searching = false"
       @search="onSearch"
+      @open-entry="openSearchEntry"
+    />
+
+    <EntryReader
+      v-if="searchEntry"
+      :open="readingSearchEntry"
+      :entry-id="`${searchEntry.id}`"
+      :title="queries.titleForEntry(searchEntry)"
+      :meta="searchEntryMeta"
+      :content="searchEntryHtml"
+      :link="queries.linkForEntry(searchEntry) || ''"
+      @close="closeSearchEntry"
+      @skip="closeSearchEntry"
+      @done="finishSearchEntry"
     />
 
     <main class="flex-1 w-full pb-tab-bar">
@@ -163,6 +178,7 @@
 import AppBar from './components/app-bar/component.vue'
 import NavTabs from './components/nav-tabs/component.vue'
 import SearchPanel from './components/search-panel/component.vue'
+import EntryReader from './components/entry-reader/component.vue'
 import PipPlayer from './components/pip-player/component.vue'
 import Sheet from './components/sheet/component.vue'
 import Button from './components/button/component.vue'
@@ -206,6 +222,7 @@ export default {
     AppBar,
     NavTabs,
     SearchPanel,
+    EntryReader,
     PipPlayer,
     Sheet,
     Button
@@ -343,6 +360,8 @@ export default {
       pageTitle: '',
       pageMenu: null,
       searching: false,
+      searchEntry: null,
+      readingSearchEntry: false,
       handoff: decodeHandoff(this.handoffHash),
       handoffError: '',
       links,
@@ -356,6 +375,21 @@ export default {
     }
   },
   computed: {
+    searchEntryMeta () {
+      const feed = this.queries.feedForIdentity(this.identity, this.searchEntry.feedId)
+      const title = feed ? `${this.queries.titleForFeed(feed)} · ` : ''
+
+      return `${title}${this.queries.niceDateForEntry(this.searchEntry)}`
+    },
+
+    searchEntryHtml () {
+      if (!this.readingSearchEntry) return ''
+
+      const content = this.queries.contentForEntry(this.searchEntry)
+
+      return content ? this.queries.linkify(content) : ''
+    },
+
     // The same code, addressed to the native app. Only a browser offers it,
     // and only while the sheet is open: the code is a secret.
     appLink () {
@@ -583,6 +617,27 @@ export default {
     onSearch (q) {
       this.searching = false
       this.search(q)
+    },
+
+    openSearchEntry (entry) {
+      this.searching = false
+      this.searchEntry = entry
+      this.readingSearchEntry = true
+    },
+
+    closeSearchEntry () {
+      this.readingSearchEntry = false
+      this.$nextTick(() => this.$refs.searchButton?.focus())
+    },
+
+    finishSearchEntry () {
+      const entry = this.queries.entryForIdentity(this.identity, this.searchEntry.id)
+
+      this.closeSearchEntry()
+
+      if (entry && !this.queries.isEntryRead(entry)) {
+        this.commands.markEntryAsReadForIdentity(this.identity, entry)
+      }
     },
 
     search (q) {

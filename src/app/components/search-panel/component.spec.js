@@ -79,6 +79,10 @@ describe('SearchPanel', () => {
 
     expect(wrapper.text()).toContain('In your entries')
     expect(wrapper.text()).toContain('Twitter is done. Long live RSS.')
+
+    await wrapper.get('button[data-row]').trigger('click')
+
+    expect(wrapper.emitted('open-entry')).toEqual([[ENTRY]])
   })
 
   test('matches a feed by its title', async () => {

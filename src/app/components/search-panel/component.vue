@@ -76,8 +76,8 @@
               :key="`search-entry-${entry.id}`"
               :title="app.queries.titleForEntry(entry)"
               :meta="metaFor(entry)"
-              :to="feedPathFor(entry)"
-              @click="$emit('close')"
+              action
+              @click="$emit('open-entry', entry)"
             />
           </template>
 
@@ -107,7 +107,7 @@ export default {
     app: { type: Object, default: null },
     identity: { type: Object, default: null }
   },
-  emits: ['search', 'close'],
+  emits: ['search', 'close', 'open-entry'],
   data: () => ({ q: '', HEADING }),
   computed: {
     needle () {
@@ -155,12 +155,6 @@ export default {
   methods: {
     feedFor (entry) {
       return this.app.queries.feedForIdentity(this.identity, entry.feedId)
-    },
-
-    feedPathFor (entry) {
-      const feed = this.feedFor(entry)
-
-      return feed ? `/${this.app.queries.urlForFeed(feed)}` : ''
     },
 
     metaFor (entry) {
