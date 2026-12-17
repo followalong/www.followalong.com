@@ -6,7 +6,7 @@
       :summary="summary"
       :summary-label="summaryLabel"
       :done="isRead"
-      savable
+      :savable="savable"
       :saved="isSaved"
       :subject="`${entry.id}`"
       :readable="hasContent"
@@ -88,7 +88,13 @@ export default {
     AudioPlayer,
     ImagePlayer
   },
-  props: ['app', 'identity', 'entry', 'feed'],
+  props: {
+    app: { type: Object, required: true },
+    identity: { type: Object, required: true },
+    entry: { type: Object, required: true },
+    feed: { type: Object, default: null },
+    savable: { type: Boolean, default: true }
+  },
   emits: ['play'],
   data: () => ({ reading: false, everOpened: false }),
   computed: {

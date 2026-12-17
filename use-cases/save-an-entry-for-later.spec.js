@@ -1,4 +1,47 @@
-import { mountApp, describe, story, test, event } from './helper.js'
+import { mountApp, reloadApp, describe, story, test, event, responses } from './helper.js'
+
+test('requires following before saving either article in an RSS preview', async () => {
+  const path = '/https://foo.bar/rss.xml'
+  const rss = `<rss version="2.0"><channel>
+    <title>Preview feed</title>
+    <item><guid>first</guid><title>First article</title></item>
+    <item><guid>second</guid><title>Second article</title></item>
+  </channel></rss>`
+  const preview = () => ({ path, fetch: responses([rss]) })
+  const savedPath = '/signals/saved'
+  const saveNote = 'Follow this feed to save articles.'
+  let app = await mountApp(preview())
+  const titles = () => app.findAll('[aria-label="Entry title"]').map((el) => el.text())
+
+  expect(titles().sort()).toEqual(['First article', 'Second article'])
+  expect(app.findAll('button[aria-label^="Save "]')).toHaveLength(0)
+  expect(app.text()).toContain(saveNote)
+
+  await app.click('[aria-label="Follow Preview feed"]')
+  expect(app.text()).not.toContain(saveNote)
+  expect(app.findAll('button[aria-label^="Save "]')).toHaveLength(2)
+
+  const saveButton = (title) => {
+    const card = app.findAll('article').find((article) => article.find('[aria-label="Entry title"]').text() === title)
+    return card.find('button[aria-label^="Save "]')
+  }
+
+  const firstLabel = saveButton('First article').attributes('aria-label')
+  const secondLabel = saveButton('Second article').attributes('aria-label')
+  expect(firstLabel).not.toBe(secondLabel)
+  await app.click(`[aria-label="${firstLabel}"]`)
+  expect(app.find(`button[aria-label="Unsave ${firstLabel.slice(5)}"]`).exists()).toBe(true)
+  expect(saveButton('Second article').exists()).toBe(true)
+
+  app = await reloadApp(app, { path: savedPath })
+  expect(titles()).toEqual(['First article'])
+
+  await app.vm.$router.push(path)
+  await app.wait()
+  await app.click(`[aria-label="${secondLabel}"]`)
+  app = await reloadApp(app, { path: savedPath })
+  expect(titles().sort()).toEqual(['First article', 'Second article'])
+})
 
 describe('Save an entry for later', () => {
   const entryId = '6363'

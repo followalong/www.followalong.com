@@ -37,15 +37,24 @@
 
       <!-- A shared link lands here on a feed nobody follows, and following it
  is the reason for the visit, so it is a tap rather than two. -->
-      <button
-        v-if="(feed || remoteFeed) && !existingFeed"
-        type="button"
-        :aria-label="`Follow ${app.queries.titleForFeed(feed)}`"
-        class="w-full rounded-field bg-primary px-3 py-2 text-field font-bold text-white min-h-touch"
-        @click="toggleFollow"
-      >
-        Follow
-      </button>
+      <div v-if="remoteFeed && !existingFeed">
+        <button
+          type="button"
+          :aria-label="`Follow ${app.queries.titleForFeed(feed)}`"
+          :aria-describedby="remoteEntries.length ? 'feed-save-note' : null"
+          class="w-full rounded-field bg-primary px-3 py-2 text-field font-bold text-white min-h-touch"
+          @click="toggleFollow"
+        >
+          Follow
+        </button>
+        <p
+          v-if="remoteEntries.length"
+          id="feed-save-note"
+          class="mt-2 text-meta text-ink-muted"
+        >
+          Follow this feed to save articles.
+        </p>
+      </div>
 
       <SearchBox
         v-if="feed || remoteFeed"
@@ -130,6 +139,7 @@
         :identity="identity"
         :entry="entry"
         :feed="feed"
+        :savable="!!existingFeed"
         @play="$emit('play', $event)"
       />
     </div>
