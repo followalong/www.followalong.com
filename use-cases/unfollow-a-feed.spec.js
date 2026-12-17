@@ -12,13 +12,15 @@ describe('Unfollow a feed', () => {
   }
 
   let app
+  let finishRefresh
 
   beforeEach(async () => {
+    const refresh = new Promise((resolve) => { finishRefresh = resolve })
     app = await mountApp({
       path: `/${expectedFeed.url}`,
       fetch: responses([
         `<feed><title>${expectedFeed.title}</title></feed>`, // Autofetch
-        `<feed><title>${expectedFeed.title}</title></feed>`
+        refresh
       ]),
       state: {
         abc123: {
@@ -38,8 +40,24 @@ describe('Unfollow a feed', () => {
 
   // Unfollowing puts the feed back to a stranger, so the page offers to
   // follow it again without the menu, exactly as a shared link would.
-  story('unfollows the feed', () => {
+  story('closes the menu and offers Follow while the preview refreshes', async () => {
+    expect(app.find('[role="dialog"]').exists()).toBe(false)
     expect(app.find(`[aria-label="Follow ${expectedFeed.title}"]`).text()).toContain('Follow')
+    expect(app.text()).toContain(expectedFeed.entries[0].title)
+
+    finishRefresh({ status: 200, body: '<feed><title>Refreshed feed</title></feed>' })
+    await app.wait()
+
+    expect(app.find('[aria-label="Follow Refreshed feed"]').exists()).toBe(true)
+  })
+
+  story('can follow again when the preview refresh fails', async () => {
+    finishRefresh({ status: 500, body: '' })
+    await app.wait()
+    await app.click(`[aria-label="Follow ${expectedFeed.title}"]`)
+
+    expect(app.vm.queries.feedForIdentityByUrl(app.vm.identity, expectedFeed.url)).toBeTruthy()
+    expect(app.text()).toContain(expectedFeed.entries[0].title)
   })
 
   event('feeds.delete', {

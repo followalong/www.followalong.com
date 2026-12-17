@@ -15,7 +15,7 @@
         <!-- Most people paste a site's address, not its feed's. A followed
  feed worked once, so only a stranger is told where to look. -->
         <span
-          v-if="!existingFeed"
+          v-if="!feed"
           class="block mb-1"
         >No feed answered at this address. Paste the feed's own link. It often ends in /feed, /rss or .xml.</span>
         {{ fetchError }}
@@ -308,8 +308,15 @@ export default {
 
     toggleFollow () {
       if (this.existingFeed) {
+        const preview = {
+          url: this.url,
+          data: this.existingFeed.data,
+          entries: this.existingEntries.map(({ id, data }) => ({ id, data }))
+        }
+
         this.app.commands.removeFeedFromIdentity(this.identity, this.existingFeed)
-        this.fetchFeed()
+        this.menuOpen = false
+        this.fetchFeed(preview)
         return
       }
 
@@ -347,8 +354,8 @@ export default {
     // Deliberately never consults the backoff that the poll respects: asking
     // by hand is what a reader does about a feed that has stopped answering,
     // and a feed that has stopped answering is the one in backoff.
-    fetchFeed () {
-      this.remoteFeed = null
+    fetchFeed (fallback = null) {
+      this.remoteFeed = fallback
       this.liveFetchError = null
       this.fetching = true
       this.resolving = false
@@ -364,9 +371,8 @@ export default {
 
       const stillWanted = () => this.asking === asking
 
-      if (this.feed) {
-        return this.app.commands.fetchFeed(this.identity, this.feed)
-          .then(() => { if (stillWanted()) this.remoteFeed = true })
+      if (this.existingFeed) {
+        return this.app.commands.fetchFeed(this.identity, this.existingFeed)
           .catch((e) => { if (stillWanted()) this.liveFetchError = e.message })
           .then(() => { if (stillWanted()) this.fetching = false })
       }
@@ -374,6 +380,8 @@ export default {
       this.app.commands.fetchUrl(this.identity, 'rss', this.url)
         .then((response) => {
           const { data } = response
+          if (!stillWanted()) return
+          if (response.status >= 400) throw new Error(`Feed request failed (${response.status})`)
 
           // A page, not a feed. Most people paste a site's address; the site
           // says where its feed is, and that feed's page is where this ends.
@@ -388,8 +396,6 @@ export default {
 
           delete data.entry
           delete data.item
-
-          if (!stillWanted()) return
 
           this.remoteFeed = Object.assign({}, {
             url: this.url,
