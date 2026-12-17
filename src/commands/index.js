@@ -43,7 +43,12 @@ const ACCOUNT = (e) => e.status === 401 || e.status === 402 || e.status === 413 
 const NOT_MODIFIED = 304
 // What a feed's first fill leaves unread.
 const BACKLOG_KEEP = 10
-const NO_FEED_FOUND = 'No feed found at this address.'
+export class NoFeedFoundError extends Error {
+  constructor () {
+    super('No feed found at this address.')
+    this.name = 'NoFeedFoundError'
+  }
+}
 const SYNC_DEBOUNCE = 1500
 const WRITE_ATTEMPTS = 3
 
@@ -628,7 +633,7 @@ class Commands {
 
         const found = feedUrlInPage(body, url)
 
-        if (!found) throw new Error(NO_FEED_FOUND)
+        if (!found) throw new NoFeedFoundError()
 
         return found
       })

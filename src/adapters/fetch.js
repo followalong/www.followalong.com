@@ -30,33 +30,32 @@ const buildFetch = (impl, timeoutMs = TIMEOUT_MS) => (url, options = {}) => {
 
   const givenUp = new Promise((resolve, reject) => {
     timer = setTimeout(() => {
-      // Abort as well as reject: the rejection frees the sweep, the abort
-      // frees the connection the sweep is no longer waiting on.
-      controller.abort()
+      // Settle the deadline before aborting the connection.
       reject(new TimeoutError(url, timeoutMs))
+      controller.abort()
     }, timeoutMs)
   })
 
-  const asked = impl(url, { headers: conditionalHeaders(options), signal: controller.signal })
+  const read = async () => {
+    const response = await impl(url, { headers: conditionalHeaders(options), signal: controller.signal })
 
-  return Promise.race([asked, givenUp])
-    .then((response) => {
-      if (!response.ok && response.status !== NOT_MODIFIED) {
-        throw new FetchError(response.status, url)
-      }
+    if (response.status === NOT_MODIFIED) {
+      return { status: NOT_MODIFIED, body: '' }
+    }
 
-      if (response.status === NOT_MODIFIED) {
-        return { status: NOT_MODIFIED, body: '' }
-      }
+    if (!response.ok) {
+      throw new FetchError(response.status, url)
+    }
 
-      return response.text().then((body) => ({
-        status: response.status,
-        body,
-        etag: response.headers.get('etag') || undefined,
-        lastModified: response.headers.get('last-modified') || undefined
-      }))
-    })
-    .finally(() => clearTimeout(timer))
+    return {
+      status: response.status,
+      body: await response.text(),
+      etag: response.headers.get('etag') || undefined,
+      lastModified: response.headers.get('last-modified') || undefined
+    }
+  }
+
+  return Promise.race([read(), givenUp]).finally(() => clearTimeout(timer))
 }
 
 export { TIMEOUT_MS }

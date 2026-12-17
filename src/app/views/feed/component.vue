@@ -7,19 +7,25 @@
     />
 
     <header class="flex flex-col gap-4 px-4 py-4 border-b border-hairline-strong">
-      <p
+      <div
         v-if="fetchError"
-        role="status"
         class="rounded-card border border-danger-border bg-danger-bg px-3 py-2 text-meta text-danger"
       >
-        <!-- Most people paste a site's address, not its feed's. A followed
- feed worked once, so only a stranger is told where to look. -->
-        <span
-          v-if="!feed"
-          class="block mb-1"
-        >No feed answered at this address. Paste the feed's own link. It often ends in /feed, /rss or .xml.</span>
-        {{ fetchError }}
-      </p>
+        <div role="status">
+          {{ fetchError }}
+          <span v-if="discoveryFailed">
+            Paste the feed's own link. It often ends in /feed, /rss or .xml.
+          </span>
+        </div>
+        <button
+          v-if="timedOut"
+          type="button"
+          class="mt-2 min-h-touch rounded-field border border-danger-border px-3 font-bold"
+          @click="fetchNow"
+        >
+          Retry
+        </button>
+      </div>
 
       <p
         v-else-if="fetching && !feed"
@@ -131,6 +137,8 @@
 </template>
 
 <script>
+import TimeoutError from '../../../adapters/timeout-error.js'
+import { NoFeedFoundError } from '../../../commands/index.js'
 import FeedEntry from '../../components/feed-entry/component.vue'
 import NewBar from '../../components/new-bar/component.vue'
 import SearchBox from '../../components/search-box/component.vue'
@@ -165,10 +173,22 @@ export default {
   },
 
   computed: {
+    discoveryFailed () {
+      return this.liveFetchError instanceof NoFeedFoundError
+    },
+
+    timedOut () {
+      return this.liveFetchError instanceof TimeoutError
+    },
+
     // A followed feed keeps its last failure in the store, so the reason it is
     // empty survives a reload; an unfollowed one has only this visit to go on.
     fetchError () {
-      return this.liveFetchError || this.app.queries.fetchErrorForFeed(this.existingFeed)
+      if (this.fetching) return null
+      if (this.timedOut) return 'The feed check timed out.'
+      if (this.liveFetchError?.name === 'AbortError') return 'The feed check was canceled.'
+
+      return this.liveFetchError?.message || this.app.queries.fetchErrorForFeed(this.existingFeed)
     },
 
     existingFeed () {
@@ -373,12 +393,14 @@ export default {
 
       if (this.existingFeed) {
         return this.app.commands.fetchFeed(this.identity, this.existingFeed)
-          .catch((e) => { if (stillWanted()) this.liveFetchError = e.message })
+          .catch((e) => { if (stillWanted()) this.liveFetchError = e })
           .then(() => { if (stillWanted()) this.fetching = false })
       }
 
-      this.app.commands.fetchUrl(this.identity, 'rss', this.url)
+      return this.app.commands.fetchUrl(this.identity, 'rss', this.url)
         .then((response) => {
+          if (!stillWanted()) return
+
           const { data } = response
           if (!stillWanted()) return
           if (response.status >= 400) throw new Error(`Feed request failed (${response.status})`)
@@ -404,7 +426,7 @@ export default {
           })
         })
         .catch((e) => {
-          if (stillWanted()) this.liveFetchError = e.message
+          if (stillWanted()) this.liveFetchError = e
         })
         .then(() => { if (stillWanted()) this.fetching = false })
     }

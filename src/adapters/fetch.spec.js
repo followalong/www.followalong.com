@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, afterEach } from 'vitest'
 import buildFetch, { TIMEOUT_MS } from './fetch.js'
 import FetchError from './fetch-error.js'
+import TimeoutError from './timeout-error.js'
 
 const response = ({ status = 200, body = '<rss/>', headers = {} }) => ({
   ok: status >= 200 && status < 300,
@@ -60,6 +61,36 @@ describe('fetch', () => {
   // until the app was reloaded.
   describe('when the request never answers', () => {
     afterEach(() => vi.useRealTimers())
+
+    test.each(['headers', 'body'])('reports a timeout when %s stall until abort', async (stage) => {
+      vi.useFakeTimers()
+
+      const fetch = fetchWith((url, { signal }) => {
+        const stalled = new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        })
+
+        return stage === 'headers' ? stalled : Promise.resolve({
+          ...response({}),
+          text: () => stalled
+        })
+      })
+      const result = expect(fetch('https://a.example/feed')).rejects.toBeInstanceOf(TimeoutError)
+
+      await Promise.resolve()
+      vi.advanceTimersByTime(TIMEOUT_MS)
+
+      await result
+    })
+
+    test('preserves an abort before the deadline', async () => {
+      vi.useFakeTimers()
+      const error = new DOMException('Aborted', 'AbortError')
+      const fetch = fetchWith(() => Promise.reject(error))
+
+      await expect(fetch('https://a.example/feed')).rejects.toBe(error)
+      expect(vi.getTimerCount()).toBe(0)
+    })
 
     const hangs = () => {
       vi.useFakeTimers()
