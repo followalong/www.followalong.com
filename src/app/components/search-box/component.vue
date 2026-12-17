@@ -33,7 +33,7 @@
       type="button"
       aria-label="Clear search"
       class="flex-none text-ink-subtle text-field leading-none px-1 -mr-1"
-      @click="$emit('update:modelValue', '')"
+      @click="clear"
     >
       ✕
     </button>
@@ -74,6 +74,11 @@ export default {
   emits: ['update:modelValue'],
   data: () => ({ PLACEHOLDERS }),
   methods: {
+    clear () {
+      this.$emit('update:modelValue', '')
+      if (this.scope === 'global') this.focus()
+    },
+
     focus () {
       this.$refs.input.focus()
     }

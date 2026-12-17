@@ -18,7 +18,7 @@ const app = {
   }
 }
 
-const stubs = { RouterLink: { template: '<a><slot /></a>', props: ['to'] } }
+const stubs = { RouterLink: { template: '<a :href="to"><slot /></a>', props: ['to'] } }
 
 const panel = (props = {}) => {
   return mount(SearchPanel, {
@@ -36,6 +36,45 @@ const searchFor = async (q, props) => {
 }
 
 describe('SearchPanel', () => {
+  test('opens a named modal and requests dismissal on cancel', async () => {
+    const wrapper = panel()
+    const dialog = wrapper.get('dialog[open][aria-label="Global search"]')
+
+    await dialog.trigger('cancel')
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+    expect(dialog.element.open).toBe(false)
+  })
+
+  test.each([
+    ['zzzz', '[aria-label="Clear search"]'],
+    ['changelog', 'a[data-row]']
+  ])('wraps Tab in both directions for "%s"', async (query, lastSelector) => {
+    const wrapper = mount(SearchPanel, {
+      props: { app, identity: { id: 'i1' } },
+      global: { stubs },
+      attachTo: document.body
+    })
+    await wrapper.get('input').setValue(query)
+    const first = wrapper.get('[aria-label="Close search"]')
+    const last = wrapper.get(lastSelector)
+
+    last.element.focus()
+    await last.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(first.element)
+
+    await first.trigger('keydown', { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last.element)
+
+    const clear = wrapper.get('[aria-label="Clear search"]')
+    clear.element.focus()
+    await clear.trigger('click')
+    expect(document.activeElement).toBe(wrapper.get('input').element)
+    expect(wrapper.find(lastSelector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   test('takes the screen over with the chrome bar', () => {
     expect(panel().get('[data-search-panel]').classes()).toContain('bg-chrome')
   })

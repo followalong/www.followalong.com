@@ -19,3 +19,27 @@ describe('Search for a feed', () => {
     expect(app.find('[aria-label="Page title"]').text()).toEqual(feedTitle)
   })
 })
+
+describe('Dismiss global search', () => {
+  story('returns focus to the in-page button that opened it', async () => {
+    const app = await mountApp({ attachTo: document.body })
+    try {
+      const opener = '[aria-label="Paste a feed link"]'
+
+      for (const dismissal of ['cancel', 'click']) {
+        app.get('[aria-label="Open search"]').element.focus()
+        await app.click(opener)
+        expect(document.activeElement).toBe(app.get('[aria-label="Search input"]').element)
+
+        const target = dismissal === 'cancel' ? '[data-search-panel]' : '[aria-label="Close search"]'
+        await app.get(target).trigger(dismissal)
+        await app.wait()
+
+        expect(app.find('[data-search-panel]').exists()).toBe(false)
+        expect(document.activeElement).toBe(app.get(opener).element)
+      }
+    } finally {
+      app.unmount()
+    }
+  })
+})

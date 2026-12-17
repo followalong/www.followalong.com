@@ -37,7 +37,7 @@
           type="button"
           aria-label="Open search"
           class="h-touch w-touch -mr-2 flex items-center justify-end text-chrome-icon"
-          @click="searching = true"
+          @click="openSearch($event.currentTarget)"
         >
           <span class="h-slot w-slot rounded-full bg-white/10 flex items-center justify-center">
             <svg
@@ -61,10 +61,10 @@
     </AppBar>
 
     <SearchPanel
-      v-if="searching"
+      v-if="searchOpener"
       :app="app"
       :identity="identity"
-      @close="searching = false"
+      @close="closeSearch"
       @search="onSearch"
       @open-entry="openSearchEntry"
     />
@@ -359,7 +359,7 @@ export default {
       identity: null,
       pageTitle: '',
       pageMenu: null,
-      searching: false,
+      searchOpener: null,
       searchEntry: null,
       readingSearchEntry: false,
       handoff: decodeHandoff(this.handoffHash),
@@ -614,13 +614,24 @@ export default {
       ].slice(0, 6)
     },
 
+    openSearch (opener) {
+      this.searchOpener = opener
+    },
+
+    async closeSearch () {
+      const opener = this.searchOpener
+      this.searchOpener = null
+      await this.$nextTick()
+      if (opener?.isConnected) opener.focus()
+    },
+
     onSearch (q) {
-      this.searching = false
+      this.closeSearch()
       this.search(q)
     },
 
     openSearchEntry (entry) {
-      this.searching = false
+      this.searchOpener = null
       this.searchEntry = entry
       this.readingSearchEntry = true
     },

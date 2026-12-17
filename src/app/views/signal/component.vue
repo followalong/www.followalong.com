@@ -35,7 +35,7 @@
         <div class="mt-3 flex items-center gap-4">
           <Button
             aria-label="Paste a feed link"
-            @click="app.searching = true"
+            @click="app.openSearch($event.currentTarget)"
           >
             Paste a feed link
           </Button>
@@ -115,7 +115,7 @@
       <template #action>
         <Button
           aria-label="Paste a feed link"
-          @click="app.searching = true"
+          @click="app.openSearch($event.currentTarget)"
         >
           Paste a feed link
         </Button>

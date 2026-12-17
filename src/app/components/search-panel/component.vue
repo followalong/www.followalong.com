@@ -1,7 +1,11 @@
 <template>
-  <div
+  <dialog
+    ref="dialog"
     data-search-panel
-    class="fixed inset-0 mx-auto w-full max-w-app z-50 bg-chrome flex flex-col pt-safe-top"
+    aria-label="Global search"
+    class="fixed inset-0 mx-auto h-full max-h-none w-full max-w-app bg-chrome open:flex flex-col pt-safe-top backdrop:bg-transparent"
+    @cancel.prevent="$emit('close')"
+    @keydown="wrapTab"
   >
     <div class="w-full flex items-center gap-3 px-4 py-3">
       <button
@@ -23,12 +27,14 @@
           v-model="q"
           scope="global"
           aria-label="Search input"
+          autofocus
         />
       </form>
     </div>
 
     <div
       data-search-results
+      tabindex="-1"
       class="flex-1 bg-page overflow-y-auto pb-safe-bottom"
     >
       <div>
@@ -91,7 +97,7 @@
         </template>
       </div>
     </div>
-  </div>
+  </dialog>
 </template>
 
 <script>
@@ -148,11 +154,29 @@ export default {
       return found
     }
   },
-  // Opened to be typed into, so the keyboard comes up with it.
   mounted () {
+    this.$refs.dialog.showModal()
     this.$refs.box.focus()
   },
+  beforeUnmount () {
+    this.$refs.dialog.close()
+  },
   methods: {
+    wrapTab (event) {
+      if (event.key !== 'Tab') return
+
+      const stops = this.$refs.dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')
+      const first = stops[0]
+      const last = stops[stops.length - 1]
+      const boundary = event.shiftKey ? first : last
+
+      if (event.target !== boundary) return
+
+      event.preventDefault()
+      const next = event.shiftKey ? last : first
+      next.focus()
+    },
+
     feedFor (entry) {
       return this.app.queries.feedForIdentity(this.identity, entry.feedId)
     },

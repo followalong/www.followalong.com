@@ -23,7 +23,7 @@
       <template #action>
         <Button
           aria-label="Paste a feed link"
-          @click="app.searching = true"
+          @click="app.openSearch($event.currentTarget)"
         >
           Paste a feed link
         </Button>

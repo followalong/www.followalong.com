@@ -43,6 +43,7 @@ const mountApp = (options) => {
     await router.isReady()
 
     const app = await mount(App, {
+      attachTo: options.attachTo,
       global: {
         plugins: [router]
       },

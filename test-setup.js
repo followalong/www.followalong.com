@@ -12,3 +12,7 @@ globalThis.ResizeObserver = class {
   observe () {}
   disconnect () {}
 }
+
+// jsdom has the dialog element but does not implement its modal lifecycle.
+HTMLDialogElement.prototype.showModal = function () { this.open = true }
+HTMLDialogElement.prototype.close = function () { this.open = false }
