@@ -132,6 +132,14 @@
     </Sheet>
 
     <div class="flex flex-col gap-0">
+      <div role="status">
+        <p
+          v-if="allEntries.length && !entries.length"
+          class="px-4 py-4 text-meta text-ink-muted"
+        >
+          No entries match this filter.
+        </p>
+      </div>
       <FeedEntry
         v-for="entry in entries"
         :key="`entry-${entry.id}`"
