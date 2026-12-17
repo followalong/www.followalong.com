@@ -19,7 +19,7 @@
 import PageBody from '../../components/page-body/component.vue'
 import ArticleCard from '../../components/article-card/component.vue'
 
-const CHANGED = 'December 16, 2026'
+const CHANGED = 'December 17, 2026'
 
 // A first draft for a one-person product. Plain words, one idea a sentence.
 const PARTS = [
