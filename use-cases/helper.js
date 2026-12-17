@@ -34,7 +34,7 @@ const mountApp = (options) => {
     }
 
     const router = createRouter({
-      history: createMemoryHistory(),
+      history: options.history || createMemoryHistory(),
       routes
     })
 

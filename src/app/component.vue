@@ -6,6 +6,7 @@
     <AppBar
       :title="title"
       :back="back"
+      :history-back="searchFeed && !!$route.params.feedUrl"
     >
       <template #action>
         <!-- A page that has actions of its own hands the shell a way to open
@@ -61,9 +62,11 @@
     </AppBar>
 
     <SearchPanel
-      v-if="searchOpener"
+      v-if="searchQuery !== null"
+      :key="searchVisit"
       :app="app"
       :identity="identity"
+      :initial-query="searchQuery"
       @close="closeSearch"
       @search="onSearch"
       @open-entry="openSearchEntry"
@@ -360,6 +363,9 @@ export default {
       pageTitle: '',
       pageMenu: null,
       searchOpener: null,
+      searchQuery: null,
+      searchVisit: 0,
+      searchFeed: false,
       searchEntry: null,
       readingSearchEntry: false,
       handoff: decodeHandoff(this.handoffHash),
@@ -481,6 +487,9 @@ export default {
   // a copy that is already here bought nothing and cost the whole load.
   mounted () {
     holdLinks()
+    this.stopSearchHistory = this.$router.afterEach((to, from, failure) => {
+      if (!failure) this.restoreSearch()
+    })
 
     // A merge re-folds the log, so the identity held here is re-pointed at
     // the one that replaced it.
@@ -499,6 +508,7 @@ export default {
 
         this.isLoading = false
         this.setIdentity(this.queries.allIdentities()[0])
+        this.restoreSearch()
         this.$nextTick(() => releaseLinks(this.$router))
 
         // Before anything can start a backup, so the config still describes
@@ -524,6 +534,7 @@ export default {
     document.removeEventListener('visibilitychange', this.onVisibility)
     window.removeEventListener('pagehide', this.onPageHide)
     this.stopPulling()
+    this.stopSearchHistory()
   },
   methods: {
     // A run cannot report its own death, so it says goodbye on the way out and
@@ -616,22 +627,57 @@ export default {
 
     openSearch (opener) {
       this.searchOpener = opener
+      this.searchQuery = ''
     },
 
-    async closeSearch () {
-      const opener = this.searchOpener
+    restoreSearch () {
+      const { searchQuery, searchFeed } = this.$router.options.history.state
+      this.searchFeed = searchFeed === true
+      this.searchQuery = searchQuery ?? null
       this.searchOpener = null
+      this.searchVisit++
+    },
+
+    rememberSearch (query) {
+      const history = this.$router.options.history
+      if (history.state.position != null) {
+        history.replace(history.location, { ...history.state, searchQuery: query })
+      }
+    },
+
+    async closeSearch (restoreFocus = true) {
+      const opener = this.searchOpener || this.$refs.searchButton
+      if (this.$router.options.history.state.searchQuery != null) this.rememberSearch(null)
+      this.searchQuery = null
+      if (!restoreFocus) return
+
       await this.$nextTick()
       if (opener?.isConnected) opener.focus()
     },
 
-    onSearch (address) {
-      this.closeSearch()
-      if (address) this.$router.push(`/${address}`)
+    async onSearch (address, query) {
+      if (!address) return this.closeSearch()
+
+      const history = this.$router.options.history
+      const { position, searchQuery = null } = history.state
+      this.rememberSearch(query)
+
+      try {
+        await this.$router.push({
+          path: `/${address}`,
+          // Back must restore search even if the feed is already on screen.
+          force: true,
+          state: { searchFeed: true }
+        })
+      } finally {
+        if (history.state.position === position && history.state.searchQuery === query) {
+          this.rememberSearch(searchQuery)
+        }
+      }
     },
 
     openSearchEntry (entry) {
-      this.searchOpener = null
+      this.closeSearch(false)
       this.searchEntry = entry
       this.readingSearchEntry = true
     },

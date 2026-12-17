@@ -138,11 +138,11 @@ describe('SearchPanel', () => {
   })
 
   test('submits what was typed', async () => {
-    const wrapper = await searchFor('https://foo.bar/rss.xml')
+    const wrapper = await searchFor(' foo.bar/rss.xml ')
 
     await wrapper.get('form').trigger('submit')
 
-    expect(wrapper.emitted('search').pop()).toEqual(['https://foo.bar/rss.xml'])
+    expect(wrapper.emitted('search').pop()).toEqual(['https://foo.bar/rss.xml', ' foo.bar/rss.xml '])
   })
 
   test('closes from the back circle', async () => {

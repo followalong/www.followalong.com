@@ -1,17 +1,20 @@
 <template>
   <header class="bg-chrome sticky top-0 z-40 pt-safe-top">
     <div class="h-bar px-4 flex items-stretch gap-3">
-      <router-link
-        v-if="back"
+      <component
+        :is="historyBack ? 'button' : 'router-link'"
+        v-if="back || historyBack"
         data-bar-back
-        :to="back"
+        :to="historyBack ? undefined : back"
+        :type="historyBack ? 'button' : undefined"
         aria-label="Back"
         class="flex-none flex items-center"
+        @click="historyBack && $router.back()"
       >
         <span class="h-slot w-slot rounded-full bg-white/10 flex items-center justify-center text-chrome-icon text-base font-bold">
           ←
         </span>
-      </router-link>
+      </component>
 
       <!-- Logo and title are one target, the full height of the bar. -->
       <router-link
@@ -53,7 +56,8 @@ export default {
   props: {
     title: { type: String, required: true },
     // A sub-page adds the back circle before the logo; it never gains nav.
-    back: { type: String, default: '' }
+    back: { type: String, default: '' },
+    historyBack: { type: Boolean, default: false }
   },
   data: () => ({ logoIcon })
 }

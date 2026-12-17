@@ -1,4 +1,5 @@
 import { mountApp, describe, responses, story, vi } from './helper.js'
+import { createWebHistory } from 'vue-router'
 
 describe('Search for a feed', () => {
   const feedTitle = 'Feed title'
@@ -41,6 +42,82 @@ describe('Dismiss global search', () => {
     } finally {
       app.unmount()
     }
+  })
+})
+
+describe('Return to feed search', () => {
+  const url = 'https://return.example/rss.xml'
+  const title = 'Return to search feed'
+  const input = '[aria-label="Search input"]'
+  const results = '[data-search-results] a'
+  let app, history
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+    history = createWebHistory()
+  })
+
+  afterEach(() => {
+    if (app) app.unmount()
+    history.destroy()
+    window.history.replaceState(null, '', '/')
+  })
+
+  const search = async (query) => {
+    await app.click('[aria-label="Open search"]')
+    await app.get(input).setValue(query)
+    await app.click(results)
+    expect(app.find(input).exists()).toBe(false)
+  }
+
+  const restored = async (query, result) => {
+    await app.until(() => app.find(input).exists() && app.get(input).element.value === query)
+    expect(app.get(input).element.value).toBe(query)
+    expect(app.get(results).text()).toContain(result)
+  }
+
+  story('header Back restores the RSS URL search from Home', async () => {
+    app = await mountApp({ history, fetch: responses([`<feed><title>${title}</title></feed>`]) })
+    const home = app.vm.$route.path
+    await search(url)
+    expect(app.get('[aria-label="Page title"]').text()).toBe(title)
+    await app.click('[data-bar-back]')
+    await restored(url, url)
+    expect(app.vm.$route.path).toBe(home)
+
+    window.history.forward()
+    await app.until(() => !app.find(input).exists())
+    expect(app.vm.$route.params.feedUrl).toBe(url)
+  })
+
+  story('browser Back restores each named search, even when the feed is already open', async () => {
+    app = await mountApp({ history, path: '/following' })
+    app.vm.commands.followFeedsForIdentity(app.vm.identity, [{ url, title }])
+    await app.wait()
+
+    await search('Return to')
+    await search('search feed')
+    window.history.back()
+    await restored('search feed', title)
+    expect(app.vm.$route.params.feedUrl).toBe(url)
+
+    window.history.back()
+    await restored('Return to', title)
+    expect(app.vm.$route.path).toBe('/following')
+    await app.click('[aria-label="Close search"]')
+
+    window.history.forward()
+    await restored('search feed', title)
+    window.history.back()
+    await app.until(() => app.vm.$route.path === '/following')
+    expect(app.find(input).exists()).toBe(false)
+  })
+
+  story('a direct feed link goes back to Feeds', async () => {
+    app = await mountApp({ history, path: `/${url}` })
+    await app.click('[data-bar-back]')
+    expect(app.vm.$route.path).toBe('/following')
+    expect(app.find(input).exists()).toBe(false)
   })
 })
 

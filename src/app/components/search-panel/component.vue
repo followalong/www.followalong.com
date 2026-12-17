@@ -20,7 +20,7 @@
       <form
         aria-label="Search"
         class="flex-1"
-        @submit.prevent="$emit('search', address)"
+        @submit.prevent="$emit('search', address, q)"
       >
         <SearchBox
           ref="box"
@@ -55,7 +55,7 @@
               :title="q.trim()"
               meta="Try this address"
               :to="`/${address}`"
-              @click="$emit('close')"
+              @click.capture="openFeed($event, address)"
             />
           </template>
 
@@ -69,7 +69,7 @@
               :title="app.queries.titleForFeed(feed)"
               :meta="`${app.queries.entriesForFeed(identity, feed).length} items`"
               :to="`/${app.queries.urlForFeed(feed)}`"
-              @click="$emit('close')"
+              @click.capture="openFeed($event, app.queries.urlForFeed(feed))"
             />
           </template>
 
@@ -111,10 +111,13 @@ export default {
   components: { SearchBox, ListRow },
   props: {
     app: { type: Object, default: null },
-    identity: { type: Object, default: null }
+    identity: { type: Object, default: null },
+    initialQuery: { type: String, default: '' }
   },
   emits: ['search', 'close', 'open-entry'],
-  data: () => ({ q: '', HEADING }),
+  data () {
+    return { q: this.initialQuery, HEADING }
+  },
   computed: {
     needle () {
       return this.q.trim().toLowerCase()
@@ -174,6 +177,14 @@ export default {
     this.$refs.dialog.close()
   },
   methods: {
+    openFeed (event, address) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+      // A normal click uses the search navigation before RouterLink handles it.
+      event.preventDefault()
+      this.$emit('search', address, this.q)
+    },
+
     wrapTab (event) {
       if (event.key !== 'Tab') return
 
