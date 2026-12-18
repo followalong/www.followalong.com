@@ -1,5 +1,12 @@
 <template>
   <div>
+    <h2
+      v-if="isHome"
+      class="px-4 pt-3 text-lg font-bold text-ink"
+    >
+      Unread
+    </h2>
+
     <NewBar
       :app="app"
       :identity="identity"
@@ -9,45 +16,29 @@
     <section
       v-if="showIntro"
       data-intro
+      class="flex items-start gap-2 border-b border-hairline px-4 py-2"
     >
-      <Card>
-        <div class="flex items-start justify-between gap-3">
-          <h2 class="text-card font-bold text-ink">
-            What is Follow Along?
-          </h2>
-          <button
-            type="button"
-            aria-label="Dismiss intro"
-            class="h-7 w-7 -mt-1 -mr-1 flex-none text-ink-subtle"
-            @click="dismissIntro"
-          >
-            ✕
-          </button>
-        </div>
-        <p class="text-body text-ink-secondary mt-1.5">
-          A place to follow the things you care about directly, with nothing in
-          between. Everything stays on this device.
+      <div class="flex flex-1 flex-wrap items-center gap-x-3">
+        <p class="text-body text-ink-secondary">
+          Follow a feed to see new entries here.
         </p>
-        <p class="text-body text-ink-secondary mt-1.5">
-          To start, paste a feed link. Blogs, YouTube channels and podcasts all
-          have one.
-        </p>
-        <div class="mt-3 flex items-center gap-4">
-          <Button
-            aria-label="Paste a feed link"
-            @click="app.openSearch($event.currentTarget)"
-          >
-            Paste a feed link
-          </Button>
-          <router-link
-            to="/about"
-            aria-label="About Follow Along"
-            class="text-body font-semibold text-primary"
-          >
-            Read more &raquo;
-          </router-link>
-        </div>
-      </Card>
+        <button
+          type="button"
+          aria-label="Paste a feed link"
+          class="min-h-touch text-body font-semibold text-primary"
+          @click="app.openSearch($event.currentTarget)"
+        >
+          Paste a feed link
+        </button>
+      </div>
+      <button
+        type="button"
+        aria-label="Dismiss intro"
+        class="h-touch w-touch -mr-2 flex-none text-ink-subtle"
+        @click="dismissIntro"
+      >
+        ✕
+      </button>
     </section>
 
     <div

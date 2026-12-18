@@ -30,10 +30,38 @@ describe('Open a reader only when asked', () => {
 
   beforeEach(async () => {
     app = await mountApp({
+      attachTo: document.body,
       fetch: () => Promise.resolve({ status: 304, body: '' }),
       state: { abc123: { config: {}, data: seed() } },
       path: '/https://foo.bar/rss.xml'
     })
+  })
+
+  afterEach(() => app.unmount())
+
+  story('keeps the entry unread until explicitly marked read', async () => {
+    const opener = app.get('button[aria-label="Toggle entry content e4"]')
+    opener.element.focus()
+    // jsdom does not synthesize a native button click on Enter.
+    opener.element.click()
+    await app.wait()
+
+    expect(document.activeElement).toBe(app.get('[data-sheet-close]').element)
+    expect(app.find('[aria-label="Mark as read e4"]').exists()).toBe(true)
+
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await app.wait()
+
+    expect(app.find('[data-sheet]').exists()).toBe(false)
+    expect(document.activeElement).toBe(opener.element)
+    expect(app.find('[aria-label="Mark as read e4"]').exists()).toBe(true)
+
+    await app.click('[aria-label="Toggle entry content e4"]')
+    expect(app.get('[data-reader-done]').text()).toBe('Mark read & close')
+    await app.click('[data-reader-done]')
+
+    expect(app.find('[data-sheet]').exists()).toBe(false)
+    expect(app.find('[aria-label="Mark as unread e4"]').exists()).toBe(true)
   })
 
   story('builds no readers for a feed nobody has opened one on', () => {

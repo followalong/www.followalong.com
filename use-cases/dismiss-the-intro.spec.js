@@ -17,14 +17,9 @@ describe('Dismiss the intro', () => {
     })
   })
 
-  story('introduces the app on the river', () => {
-    expect(app.text()).toContain('What is Follow Along?')
-  })
-
-  story('offers the whole story', async () => {
-    await app.click('[aria-label="About Follow Along"]')
-
-    expect(app.text()).toContain('decentraliz')
+  story('starts Home with Unread and a short first-use prompt', () => {
+    expect(app.get('main h1, main h2').text()).toBe('Unread')
+    expect(app.get('[data-intro] p').text()).toBe('Follow a feed to see new entries here.')
   })
 
   // The intro is on screen exactly when a reader has nothing followed but the
@@ -43,7 +38,7 @@ describe('Dismiss the intro', () => {
     app.vm.$router.push('/signals/saved')
     await app.wait()
 
-    expect(app.text()).not.toContain('What is Follow Along?')
+    expect(app.find('[data-intro]').exists()).toBe(false)
   })
 
   describe('Dismissing it', () => {
@@ -52,7 +47,7 @@ describe('Dismiss the intro', () => {
     })
 
     story('takes it off the river', () => {
-      expect(app.text()).not.toContain('What is Follow Along?')
+      expect(app.find('[data-intro]').exists()).toBe(false)
     })
 
     story('remembers for next time', () => {

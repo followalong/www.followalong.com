@@ -59,6 +59,8 @@
 
     <EntryReader
       v-if="lastRead"
+      :app="app"
+      :identity="identity"
       :open="reading"
       :entry-id="`${lastRead.entry.id}`"
       :title="lastRead.title"

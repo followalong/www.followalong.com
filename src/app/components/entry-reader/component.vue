@@ -3,6 +3,7 @@
     :open="open"
     :title="title"
     narrow
+    wrap
     @close="$emit('close')"
   >
     <p class="text-meta text-ink-muted -mt-1 mb-3">
@@ -21,7 +22,16 @@
         class="flex-1"
         @click="$emit('done')"
       >
-        Done ✓
+        Mark read &amp; close
+      </Button>
+      <Button
+        v-if="entry"
+        data-reader-save
+        variant="secondary"
+        :aria-pressed="saved"
+        @click="toggleSave"
+      >
+        {{ saved ? 'Saved' : 'Save' }}
       </Button>
       <Button
         data-reader-skip
@@ -50,6 +60,9 @@ import Button from '../button/component.vue'
 export default {
   components: { Sheet, Button },
   props: {
+    app: { type: Object, default: null },
+    identity: { type: Object, default: null },
+    savable: { type: Boolean, default: true },
     open: { type: Boolean, default: false },
     entryId: { type: String, required: true },
     title: { type: String, default: '' },
@@ -57,6 +70,26 @@ export default {
     content: { type: String, default: '' },
     link: { type: String, default: '' }
   },
-  emits: ['close', 'done', 'skip']
+  emits: ['close', 'done', 'skip'],
+  computed: {
+    entry () {
+      if (!this.savable || !this.app || !this.identity) return null
+
+      return this.app.queries.entryForIdentity(this.identity, this.entryId)
+    },
+
+    saved () {
+      return this.app.queries.isEntrySaved(this.entry)
+    }
+  },
+  methods: {
+    toggleSave () {
+      if (this.saved) {
+        this.app.commands.unsaveEntryForIdentity(this.identity, this.entry)
+      } else {
+        this.app.commands.saveEntryForIdentity(this.identity, this.entry)
+      }
+    }
+  }
 }
 </script>

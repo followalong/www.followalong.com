@@ -74,6 +74,8 @@
 
     <EntryReader
       v-if="searchEntry"
+      :app="app"
+      :identity="identity"
       :open="readingSearchEntry"
       :entry-id="`${searchEntry.id}`"
       :title="queries.titleForEntry(searchEntry)"

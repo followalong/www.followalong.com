@@ -62,6 +62,9 @@
  almost none of them would ever show. -->
     <EntryReader
       v-if="everOpened"
+      :app="app"
+      :identity="identity"
+      :savable="savable"
       :open="reading"
       :entry-id="`${entry.id}`"
       :title="title"

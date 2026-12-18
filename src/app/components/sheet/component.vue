@@ -54,15 +54,21 @@
           <!-- A reading sheet keeps its title, body and actions on one measure,
  so the column does not start in three different places. -->
           <div :class="`flex-1 min-h-0 flex flex-col ${narrow ? 'w-full max-w-read mx-auto' : ''}`">
-            <header class="flex items-center gap-2.5 mt-4">
-              <h2 class="flex-1 text-lg font-bold text-ink truncate">
+            <header
+              class="flex gap-2.5 mt-4"
+              :class="wrap ? 'items-start' : 'items-center'"
+            >
+              <h2
+                class="flex-1 min-w-0 text-lg font-bold text-ink"
+                :class="wrap ? 'break-words' : 'truncate'"
+              >
                 {{ title }}
               </h2>
               <button
                 data-sheet-close
                 type="button"
                 aria-label="Close"
-                class="h-touch w-touch -mr-3 text-ink-subtle text-card"
+                class="h-touch w-touch flex-none -mr-3 text-ink-subtle text-card"
                 @click="$emit('close')"
               >
                 ✕
@@ -76,6 +82,7 @@
             <footer
               v-if="$slots.footer"
               class="flex gap-2.5 pt-4 pb-sheet-foot"
+              :class="{ 'flex-wrap': wrap }"
             >
               <slot name="footer" />
             </footer>
@@ -107,7 +114,8 @@ export default {
     open: { type: Boolean, default: false },
     title: { type: String, default: '' },
     // Reading content sits on a measure rather than the sheet's full width.
-    narrow: { type: Boolean, default: false }
+    narrow: { type: Boolean, default: false },
+    wrap: { type: Boolean, default: false }
   },
   emits: ['close'],
   data: () => ({ opener: null, dragging: false, settling: false, from: 0, offset: 0, holding: false }),
@@ -141,6 +149,16 @@ export default {
         document.removeEventListener('keydown', this.onKey)
         this.restoreFocus()
       }
+    }
+  },
+  beforeUnmount () {
+    const sheet = this.$refs.sheet
+    const main = sheet?.closest('main')
+
+    if (main && sheet.contains(document.activeElement)) {
+      this.$nextTick(() => {
+        if (document.activeElement === document.body) main.focus({ preventScroll: true })
+      })
     }
   },
   unmounted () {
