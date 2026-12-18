@@ -1,6 +1,6 @@
 <template>
   <nav
-    :class="on === 'chrome' ? 'flex gap-1' : 'flex items-stretch'"
+    :class="on === 'chrome' ? 'flex gap-1' : 'grid auto-cols-fr grid-flow-col'"
     aria-label="Primary"
   >
     <NavItem
@@ -11,7 +11,6 @@
       :icon="destination.icon"
       :active="OWNED_BY[destination.to]($route.path)"
       :on="on"
-      :class="on === 'chrome' ? '' : 'flex-1'"
     />
   </nav>
 </template>

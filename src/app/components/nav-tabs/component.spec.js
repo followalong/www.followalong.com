@@ -17,9 +17,20 @@ const lit = (path) => tabs(path).findAllComponents({ name: 'NavItem' })
   .map((item) => item.props('label'))
 
 describe('NavTabs', () => {
-  test('offers exactly the four destinations', () => {
-    expect(DESTINATIONS.map((d) => d.label)).toEqual(['Home', 'Feeds', 'Saved', 'You'])
-    expect(tabs().findAllComponents({ name: 'NavItem' })).toHaveLength(4)
+  test('offers Marketplace between Saved and You', () => {
+    expect(DESTINATIONS.map((d) => d.label)).toEqual(['Home', 'Feeds', 'Saved', 'Marketplace', 'You'])
+    const links = tabs().findAll('a')
+    expect(links).toHaveLength(5)
+    expect(links[3].text()).toBe('Marketplace')
+    expect(links[3].attributes('aria-label')).toBe('Marketplace')
+    expect(links[3].attributes('href')).toBe('/marketplace')
+  })
+
+  test('marks only Marketplace current on its route', () => {
+    for (const path of ['/marketplace', '/marketplace/', '/Marketplace']) {
+      const current = tabs(path).findAll('[aria-current="page"]')
+      expect(current.map((link) => link.attributes('aria-label'))).toEqual(['Marketplace'])
+    }
   })
 
   test('marks the destination matching the route', () => {
@@ -31,9 +42,8 @@ describe('NavTabs', () => {
     expect(lit('/https://changelog.followalong.com/feed.xml')).toEqual(['Feeds'])
   })
 
-  // Every page reached from You keeps You lit, so the way back is visible.
   test('treats the pages under You as You', () => {
-    ['/help', '/about', '/terms', '/privacy', '/storage', '/marketplace', '/add-ons'].forEach((path) => {
+    ['/help', '/about', '/terms', '/privacy', '/storage', '/add-ons'].forEach((path) => {
       expect(lit(path)).toEqual(['You'])
     })
   })

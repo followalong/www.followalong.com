@@ -3,9 +3,11 @@
     :to="to"
     :aria-label="label"
     :aria-current="active ? 'page' : null"
-    :class="`min-h-touch flex flex-col items-center justify-center gap-1 rounded-nav px-3.5 py-1.5 transition-colors duration-150 ${
+    class="min-h-touch flex flex-col items-center justify-center gap-1 rounded-nav py-1.5 transition-colors duration-150"
+    :class="[
+      on === 'chrome' ? 'px-3.5' : 'px-0.5',
       on === 'chrome' && active ? 'bg-chrome-deep' : ''
-    }`"
+    ]"
   >
     <svg
       data-nav-icon
@@ -29,6 +31,7 @@ const ICONS = {
   feeds: 'M4 3.5A1.5 1.5 0 0 0 2.5 5v10A1.5 1.5 0 0 0 4 16.5h12A1.5 1.5 0 0 0 17.5 15V5A1.5 1.5 0 0 0 16 3.5H4Zm1.5 3h9v2h-9v-2Zm0 4h9v1.5h-9V10.5Zm0 3.5h5.5v1.5H5.5V14Z',
   // The same bookmark the card's save control draws, filled.
   saved: 'M5.5 3.25h9a.75.75 0 01.75.75v12.4a.4.4 0 01-.62.34L10 13.6l-4.63 3.14a.4.4 0 01-.62-.34V4a.75.75 0 01.75-.75z',
+  marketplace: 'M4 3h12l2 5v1a2.5 2.5 0 0 1-2 2.45V17H4v-5.55A2.5 2.5 0 0 1 2 9V8l2-5Zm1.25 2L4.05 8h11.9l-1.2-3h-9.5ZM6 12v3h3v-3H6Zm5 0v3h3v-3h-3Z',
   you: 'M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm0 1.5c-3.3 0-6 1.9-6 4.2 0 .7.6 1.3 1.3 1.3h9.4c.7 0 1.3-.6 1.3-1.3 0-2.3-2.7-4.2-6-4.2Z'
 }
 
