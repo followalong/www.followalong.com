@@ -86,16 +86,34 @@ describe('See who covers a story', () => {
 
   describe('Installing it', () => {
     beforeEach(async () => {
-      await start({ lines: [], allowed: false, path: '/marketplace' })
+      await start({ lines: [], allowed: false })
+      await app.click('[aria-label="Dismiss intro"]')
+      await app.click('a[href="/marketplace"]:not(nav a)')
+      expect(app.find('[aria-label="Back"]').attributes('href')).toEqual('/signals/home')
+      expect(app.find('section h2').text()).toEqual('Reading')
+      await app.click('[aria-label="Show reading add-ons"]')
       await app.click(`[aria-label="Configure ${TYPE}"]`)
       await app.submit(`[aria-label="Save ${TYPE}"]`)
-      await app.vm.$router.push('/signals/home')
+      expect(app.vm.$route.path).toEqual('/add-ons')
+      expect(app.find('[aria-label="Back"]').attributes('href')).toEqual('/settings')
+      await app.click('section a[href="/signals/home"]')
       await settle()
     })
 
     story('shows the story once, with its tone, where its newest entry was', () => {
       expect(shownTitles().slice(0, 3)).toEqual(['Parliament passes budget', 'Regulator approves unproven cancer test', 'Volcano erupts nearby'])
       expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from negative to positive')
+    })
+
+    story('returns from a source to its story and then Home', async () => {
+      await openStory()
+      await app.click('[aria-label="Open gamma"]')
+      expect(app.find('[aria-label="Content for c1"]').text()).toEqual('The whole gamma article.')
+      await app.click('[data-reader-done]')
+      expect(app.findAll('[data-story-source]')).toHaveLength(3)
+      await app.click('[data-sheet] [aria-label="Close"]')
+      expect(app.vm.$route.path).toEqual('/signals/home')
+      expect(app.find('[data-story]').exists()).toEqual(true)
     })
 
     story('gives the old list back when it is uninstalled', async () => {
@@ -122,6 +140,14 @@ describe('See who covers a story', () => {
       expect(localStorage.getItem('follow-along-tone')).toEqual(null)
       expect(localStorage.getItem('follow-along-tone-scores')).toEqual(null)
     })
+  })
+
+  story('explains why Home has individual articles when there are no matches', async () => {
+    await start({ lines: [INSTALLED, entry('b1', 'beta', '11', 'Library opens downtown'), entry('c1', 'gamma', '13', 'Team wins final')] })
+
+    expect(app.text()).toContain('If nothing matches yet, you still see individual articles.')
+    expect(shownTitles()).toContain('Parliament passes budget')
+    expect(app.find('[data-story]').exists()).toEqual(false)
   })
 
   describe('Opening it', () => {

@@ -51,6 +51,25 @@
     </section>
 
     <div
+      v-if="isHome"
+      class="border-b border-hairline px-4 py-3"
+    >
+      <router-link
+        to="/marketplace"
+        class="text-body font-semibold text-primary"
+      >
+        Browse add-ons
+      </router-link>
+      <p
+        v-if="hasStories && !groupingStories && !stories.length"
+        class="mt-1 text-meta text-ink-secondary"
+      >
+        Story Coverage groups recent articles from different sources you follow when they cover the same story.
+        If nothing matches yet, you still see individual articles.
+      </p>
+    </div>
+
+    <div
       v-if="app.queries.signalHasCards(signal)"
       class="flex flex-col gap-0"
     >
@@ -163,7 +182,8 @@ export default {
     return {
       limit: LIMIT,
       // Ids of the entries in each story. Found after the list is drawn.
-      stories: []
+      stories: [],
+      groupingStories: true
     }
   },
 
@@ -191,9 +211,12 @@ export default {
       return this.app.queries.filterNonNewEntries(this.identity, this.entries)
     },
 
-    // On Home alone, and only with the Stories add-on.
+    isHome () {
+      return this.$route.params.signal === 'home'
+    },
+
     hasStories () {
-      return this.$route.params.signal === 'home' && !!this.app.queries.storyAddonForIdentity(this.identity)
+      return this.isHome && !!this.app.queries.storyAddonForIdentity(this.identity)
     },
 
     // What the river draws: each item is a story's entries, oldest first, or
@@ -221,7 +244,7 @@ export default {
 
     // On the river only: a saved list is not where someone meets the app.
     showIntro () {
-      return this.$route.params.signal === 'home' && this.app.queries.hintIsShown(this.identity, 'intro')
+      return this.isHome && this.app.queries.hintIsShown(this.identity, 'intro')
     },
 
     followsAnything () {
@@ -283,8 +306,10 @@ export default {
 
       if (!this.hasStories) return
 
+      this.groupingStories = true
       this.finding = setTimeout(() => {
         this.stories = this.app.queries.storiesForEntries(this.identity, this.riverEntries)
+        this.groupingStories = false
       }, GROUP_AFTER_MS)
     },
 

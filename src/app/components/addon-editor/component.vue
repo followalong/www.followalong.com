@@ -16,8 +16,14 @@
     <p class="text-chip text-ink-secondary mt-1.5 leading-snug">
       {{ addon.preview }}
     </p>
+    <p
+      v-if="groupsStories"
+      class="text-chip text-ink-secondary mt-1.5 leading-snug"
+    >
+      Find grouped stories on Home when recent articles from different sources you follow cover the same story.
+    </p>
 
-    <div class="flex gap-2 mt-3">
+    <div class="flex flex-wrap items-center gap-2 mt-3">
       <StatusPill
         v-if="addon.id"
         status="installed"
@@ -34,6 +40,13 @@
       >
         {{ buttonText }}
       </Button>
+      <router-link
+        v-if="addon.id && groupsStories"
+        to="/signals/home"
+        class="px-2 py-1.5 text-chip font-semibold text-primary"
+      >
+        Go to Home
+      </router-link>
     </div>
 
     <Sheet
@@ -150,6 +163,9 @@ export default {
     },
     hasFields () {
       return Object.keys(this.addon.fields).length
+    },
+    groupsStories () {
+      return this.app.queries.isFunctionSupportedByAddon(this.addon, 'stories')
     }
   },
   watch: {

@@ -214,7 +214,7 @@ let POLL_IN_FLIGHT = null
 const PAGES = {
   '/': { title: 'Follow Along' },
   '/following': { title: 'Feeds you follow' },
-  '/marketplace': { title: 'Add-ons', back: '/settings' },
+  '/marketplace': { title: 'Add-ons', back: '/signals/home' },
   '/settings': { title: 'You' },
   '/help': { title: 'Help', back: '/settings' },
   '/about': { title: 'About', back: '/settings' },

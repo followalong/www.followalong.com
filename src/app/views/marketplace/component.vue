@@ -13,34 +13,48 @@
       </FilterChip>
     </div>
 
-    <EmptyState v-if="!shown.length">
+    <EmptyState v-if="!groups.length">
       No add-ons here yet.
     </EmptyState>
 
     <div class="max-w-app">
-      <AddonEditor
-        v-for="addon in shown"
-        :key="addon.type"
-        :app="app"
-        :identity="identity"
-        :addon="addon"
-        :button-text="addon.id ? 'Configure' : 'Install'"
-        :submit-text="addon.id ? 'Save &amp; enable' : 'Install'"
-      />
+      <section
+        v-for="group in groups"
+        :key="group.title"
+      >
+        <h2
+          v-if="group.title"
+          class="px-4 pt-4 pb-2 text-meta font-bold text-ink"
+        >
+          {{ group.title }}
+        </h2>
+        <AddonEditor
+          v-for="addon in group.addons"
+          :key="addon.type"
+          :app="app"
+          :identity="identity"
+          :addon="addon"
+          :button-text="addon.id ? 'Configure' : 'Install'"
+          :submit-text="addon.id ? 'Save &amp; enable' : 'Install'"
+        />
+      </section>
     </div>
   </div>
 </template>
 
 <script>
 import AddonEditor from '../../components/addon-editor/component.vue'
+import EmptyState from '../../components/empty-state/component.vue'
 import FilterChip from '../../components/filter-chip/component.vue'
 
 const ALL = 'all'
 const INSTALLED = 'installed'
+const READING = 'reading'
 
 export default {
   components: {
     AddonEditor,
+    EmptyState,
     FilterChip
   },
 
@@ -61,6 +75,10 @@ export default {
       return this.addons.filter((addon) => addon.id).length
     },
 
+    reading () {
+      return this.addons.filter((addon) => this.app.queries.isFunctionSupportedByAddon(addon, 'stories'))
+    },
+
     categories () {
       const labels = this.addons
         .flatMap((addon) => this.app.queries.labelsForAddon(addon))
@@ -69,17 +87,26 @@ export default {
       return [
         { key: ALL, label: 'All' },
         { key: INSTALLED, label: `Installed (${this.installedCount})` },
+        ...(this.reading.length ? [{ key: READING, label: 'Reading' }] : []),
         ...labels.map((label) => ({ key: label, label }))
       ]
     },
 
-    shown () {
-      if (this.selected === ALL) return this.addons
-      if (this.selected === INSTALLED) return this.addons.filter((addon) => addon.id)
+    groups () {
+      if (this.selected === ALL) {
+        return [
+          { title: 'Reading', addons: this.reading },
+          { title: this.reading.length ? 'Other add-ons' : '', addons: this.addons.filter((addon) => !this.reading.includes(addon)) }
+        ].filter((group) => group.addons.length)
+      }
 
-      return this.addons.filter((addon) => {
-        return this.app.queries.labelsForAddon(addon).includes(this.selected)
-      })
+      if (this.selected === READING) return this.reading.length ? [{ title: 'Reading', addons: this.reading }] : []
+
+      const addons = this.addons.filter((addon) => this.selected === INSTALLED
+        ? addon.id
+        : this.app.queries.labelsForAddon(addon).includes(this.selected))
+
+      return addons.length ? [{ title: '', addons }] : []
     }
   },
 
