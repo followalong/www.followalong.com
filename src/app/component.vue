@@ -85,7 +85,11 @@
       @done="finishSearchEntry"
     />
 
-    <main class="flex-1 w-full pb-tab-bar">
+    <main
+      ref="main"
+      tabindex="-1"
+      class="flex-1 w-full pb-tab-bar"
+    >
       <router-view
         :app="app"
         :identity="identity"
@@ -663,12 +667,17 @@ export default {
       this.rememberSearch(query)
 
       try {
-        await this.$router.push({
+        const failure = await this.$router.push({
           path: `/${address}`,
           // Back must restore search even if the feed is already on screen.
           force: true,
           state: { searchFeed: true }
         })
+        if (!failure) {
+          await this.$nextTick()
+          const main = this.$refs.main
+          if (main) main.focus({ preventScroll: true })
+        }
       } finally {
         if (history.state.position === position && history.state.searchQuery === query) {
           this.rememberSearch(searchQuery)

@@ -1,5 +1,38 @@
 import { mountApp, describe, responses, story, event } from './helper.js'
 
+describe('Find a feed from Feeds', () => {
+  story('shows the preview and adds the followed feed to Feeds', async () => {
+    const app = await mountApp({
+      attachTo: document.body,
+      fetch: responses(['<feed><title>Example news</title></feed>'])
+    })
+
+    try {
+      await app.click('[aria-label="Feeds"]')
+      const findFeed = app.findAll('button').find(button => button.text() === 'Find a feed')
+      expect(findFeed?.isVisible()).toBe(true)
+      await findFeed.trigger('click')
+      const address = 'https://example.com/news.xml'
+      await app.get('[aria-label="Search input"]').setValue(address)
+      await app.submit('[aria-label="Search"]')
+
+      expect(document.activeElement).toBe(app.get('main').element)
+      expect(app.get('main h2').text()).toBe('Example news')
+      expect(app.get('main header').text()).toContain(address)
+      const follow = app.get('[aria-label="Follow Example news"]')
+      expect(follow.isVisible()).toBe(true)
+      await follow.trigger('click')
+      expect(app.findAll('main header p').some(label => label.text() === 'Following' && label.isVisible())).toBe(true)
+
+      await app.click('[aria-label="Feeds"]')
+      expect(app.get('[aria-label="Visit Example news feed"]').isVisible()).toBe(true)
+      expect(app.findAll('button').some(button => button.text() === 'Find a feed' && button.isVisible())).toBe(true)
+    } finally {
+      app.unmount()
+    }
+  })
+})
+
 describe('Follow a feed', () => {
   const expectedFeed = {
     title: 'Feed Title',

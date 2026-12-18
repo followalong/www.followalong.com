@@ -40,7 +40,9 @@ describe('Start with nothing followed', () => {
     })
 
     story('offers the same way to start', async () => {
-      await app.click('[aria-label="Paste a feed link"]')
+      const findFeed = app.findAll('button').find(button => button.text() === 'Find a feed')
+      expect(findFeed?.isVisible()).toBe(true)
+      await findFeed.trigger('click')
 
       expect(app.find('[data-search-panel]').exists()).toEqual(true)
     })

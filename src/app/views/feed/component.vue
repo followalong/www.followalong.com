@@ -8,6 +8,27 @@
 
     <header class="flex flex-col gap-4 px-4 py-4 border-b border-hairline-strong">
       <div
+        v-if="feed"
+        class="min-w-0"
+      >
+        <h2 class="break-words text-xl font-bold text-ink-body">
+          {{ menuTitle }}
+        </h2>
+        <p
+          v-if="!existingFeed && url !== menuTitle"
+          class="break-all text-meta text-ink-muted"
+        >
+          {{ url }}
+        </p>
+        <p
+          v-if="existingFeed"
+          class="mt-2 text-meta font-semibold text-ink-body"
+        >
+          Following
+        </p>
+      </div>
+
+      <div
         v-if="fetchError"
         class="rounded-card border border-danger-border bg-danger-bg px-3 py-2 text-meta text-danger"
       >

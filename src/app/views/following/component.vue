@@ -1,5 +1,14 @@
 <template>
   <PageBody>
+    <div class="flex justify-end px-4 pt-4">
+      <Button
+        class="min-h-touch"
+        @click="app.openSearch($event.currentTarget)"
+      >
+        Find a feed
+      </Button>
+    </div>
+
     <SearchBox
       v-if="allFeeds.length"
       v-model="filter"
@@ -8,7 +17,10 @@
       :hint="`${feeds.length} feeds`"
     />
 
-    <Card :padded="false">
+    <Card
+      v-if="feeds.length"
+      :padded="false"
+    >
       <FeedRow
         v-for="feed in feeds"
         :key="feed.id"
@@ -19,15 +31,7 @@
     </Card>
 
     <EmptyState v-if="!allFeeds.length">
-      You follow nothing yet. Paste a feed link to start.
-      <template #action>
-        <Button
-          aria-label="Paste a feed link"
-          @click="app.openSearch($event.currentTarget)"
-        >
-          Paste a feed link
-        </Button>
-      </template>
+      You follow no feeds yet.
     </EmptyState>
 
     <EmptyState v-else-if="!feeds.length">

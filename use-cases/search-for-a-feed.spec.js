@@ -23,13 +23,15 @@ describe('Search for a feed', () => {
 
 describe('Dismiss global search', () => {
   story('returns focus to the in-page button that opened it', async () => {
-    const app = await mountApp({ attachTo: document.body })
+    const app = await mountApp({ path: '/following', attachTo: document.body })
     try {
-      const opener = '[aria-label="Paste a feed link"]'
+      const findFeed = app.findAll('[data-page-body] button').find(button => button.text() === 'Find a feed')
+      expect(findFeed?.isVisible()).toBe(true)
 
       for (const dismissal of ['cancel', 'click']) {
         app.get('[aria-label="Open search"]').element.focus()
-        await app.click(opener)
+        await findFeed.trigger('click')
+        await app.wait()
         expect(document.activeElement).toBe(app.get('[aria-label="Search input"]').element)
 
         const target = dismissal === 'cancel' ? '[data-search-panel]' : '[aria-label="Close search"]'
@@ -37,7 +39,7 @@ describe('Dismiss global search', () => {
         await app.wait()
 
         expect(app.find('[data-search-panel]').exists()).toBe(false)
-        expect(document.activeElement).toBe(app.get(opener).element)
+        expect(document.activeElement).toBe(findFeed.element)
       }
     } finally {
       app.unmount()
