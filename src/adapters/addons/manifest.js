@@ -59,6 +59,7 @@ const isManifest = (value) => {
 
 const typeForManifest = ({ id }) => `${PREFIX}${id}`
 const isManifestType = (type) => `${type}`.startsWith(PREFIX)
+const typeForAddon = (addon) => isManifestType(addon.manifestType) ? addon.manifestType : addon.type
 
 // Installed, but not in the registry's list. It has to show up to be
 // uninstalled, and has no actions, so nothing is ever handed to it.
@@ -73,9 +74,10 @@ class ManifestAddon extends Adapter {
   constructor ({ manifest, ...adapterOptions }, addon) {
     super(adapterOptions, addon)
 
-    const { title, description, preview, labels, engine, options } = manifest || missing(addon.type)
+    const type = typeForAddon(addon)
+    const { title, description, preview, labels, engine, options } = manifest || missing(type)
 
-    this.type = addon.type
+    this.type = type
     this.title = title
     this.description = description
     this.preview = preview
@@ -87,4 +89,4 @@ class ManifestAddon extends Adapter {
 }
 
 export default ManifestAddon
-export { isManifest, isManifestType, typeForManifest }
+export { isManifest, isManifestType, typeForAddon, typeForManifest }

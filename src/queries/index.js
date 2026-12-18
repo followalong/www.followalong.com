@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser'
 import linkifyHtml from 'linkify-html'
 import { ADAPTERS, None } from './addons.js'
-import ManifestAddon, { isManifestType, typeForManifest } from '../adapters/addons/manifest.js'
+import ManifestAddon, { isManifestType, typeForAddon, typeForManifest } from '../adapters/addons/manifest.js'
 import HostedAdapter, { SAYS } from '../adapters/hosted.js'
 import SORT_BY_ORDER from './sorters/sort-by-order.js'
 import SORT_BY_TIME from './sorters/sort-by-time.js'
@@ -981,13 +981,14 @@ class Queries {
   }
 
   adapterForAddonForIdentity (identity, addon) {
-    if (isManifestType(addon.type)) {
-      const manifest = this.registry.manifests.find((one) => typeForManifest(one) === addon.type)
+    const type = typeForAddon(addon)
+    if (isManifestType(type)) {
+      const manifest = this.registry.manifests.find((one) => typeForManifest(one) === type)
 
       return new ManifestAddon({ manifest }, addon)
     }
 
-    const Adapter = ADAPTERS.find((Adapter) => Adapter.name === addon.type) || None
+    const Adapter = ADAPTERS.find((Adapter) => Adapter.name === type) || None
     const adapter = new Adapter({ fetch: this.fetch, awsClient: this.awsClient }, addon)
 
     return adapter
@@ -1016,7 +1017,7 @@ class Queries {
     const installed = this.addonsForIdentity(identity)
 
     const builtIn = ADAPTERS.map((Adapter) => {
-      const addon = installed.find((a) => a.type === Adapter.name)
+      const addon = installed.find((a) => typeForAddon(a) === Adapter.name)
 
       return new Adapter({ fetch: this.fetch, awsClient: this.awsClient }, addon || {})
     })
@@ -1024,15 +1025,15 @@ class Queries {
     // One the registry has dropped is listed while it is installed, or it
     // could never be uninstalled.
     const types = new Set(this.registry.manifests.map(typeForManifest)
-      .concat(installed.map((a) => a.type).filter(isManifestType)))
+      .concat(installed.map(typeForAddon).filter(isManifestType)))
 
     return builtIn.concat([...types].map((type) => {
-      return this.adapterForAddonForIdentity(identity, installed.find((a) => a.type === type) || { type })
+      return this.adapterForAddonForIdentity(identity, installed.find((a) => typeForAddon(a) === type) || { type })
     }))
   }
 
   usesRegistry (identity) {
-    return this.addonsForIdentity(identity).some((addon) => isManifestType(addon.type))
+    return this.addonsForIdentity(identity).some((addon) => isManifestType(typeForAddon(addon)))
   }
 
   isFunctionSupportedByAddon (addon, funcName) {

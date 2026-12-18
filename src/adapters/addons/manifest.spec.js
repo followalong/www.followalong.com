@@ -47,6 +47,15 @@ describe('isManifest', () => {
 })
 
 describe('ManifestAddon', () => {
+  test.each(['key-sentences-en', 'stories-en'])('keeps the registry identity of a repaired %s record', (id) => {
+    const type = `manifest:${id}`
+    const addon = new ManifestAddon({}, { id, type: 'EntrySummarizer', manifestType: type })
+
+    expect(addon).toMatchObject({ id, type, title: id })
+    expect(addon.rss).toBeUndefined()
+    expect(addon.save).toBeUndefined()
+  })
+
   test('summarizes an entry without joining its blocks', () => {
     const html = '<h2>Kitten news</h2><p>Kitten tracker update arrived</p><p>Kitten tracker maps a kitten.</p><p>Parking costs extra money.</p>'
 

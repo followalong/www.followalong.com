@@ -44,6 +44,54 @@ const bucket = () => {
 
 const sync = (app) => app.vm.commands.syncIdentity(app.vm.identity)
 
+describe('Sync registry add-ons repaired for 1.3.2', () => {
+  const manifests = [
+    { id: 'key-sentences-en', engine: 'summarize', options: { sentences: 2, lead: 0.5, stopWords: ['the'] } },
+    { id: 'stories-en', engine: 'stories', options: { hours: 48, similarity: 0.35, sharedWords: 2, stopWords: ['the'], loadedWords: [] } }
+  ].map((manifest) => ({ title: manifest.id, description: 'Test add-on', preview: 'Test add-on', labels: [], ...manifest }))
+
+  for (const addons of [[manifests[0]], [manifests[1]], manifests]) {
+    story(`keeps the proxy and ${addons.map(({ id }) => id).join(' and ')} across sync`, async () => {
+      const shared = bucket()
+      const records = addons.map(({ id }, i) =>
+        `${3 + i}/addons/${id}/configure/v2.3 {"type":"manifest:${id}","data":{"example":${i}}}`)
+      const repairs = addons.map(({ id }, i) =>
+        `${5 + i}/addons/${id}/configure/v2.3 {"type":"EntrySummarizer","manifestType":"manifest:${id}"}`)
+      const registryFetch = () => Promise.resolve({
+        ok: true,
+        text: () => Promise.resolve(JSON.stringify({ version: 1, addons }))
+      })
+      const writer = await device('writer', shared, 'https://one.example/rss.xml')
+      await writer.vm.state.importRaw(writer.vm.identity.id, [
+        ...records,
+        '7/addons/proxy/configure/v2.3 {"type":"CORSAnywhere","data":{"url":"https://proxy.example/"}}',
+        ...repairs
+      ].join('\n'))
+      await sync(writer)
+
+      const reader = await mountApp({
+        awsClient: shared.client,
+        registryFetch,
+        state: { reader: { config: {}, data: `0/identities/reader/create/v2.3\n1/addons/s3addon/configure/v2.3 ${ADDON}` } }
+      })
+      await sync(reader)
+      const { queries, identity } = reader.vm
+      await queries.registry.refresh()
+
+      const proxy = queries.addonAdapterForActionForIdentity(identity, 'rss')
+      expect(proxy).toMatchObject({ id: 'proxy', data: { url: 'https://proxy.example/' } })
+
+      const installed = queries.availableAddonAdaptersForIdentity(identity)
+      expect(installed.find((addon) => addon.type === 'EntrySummarizer').id).toBeUndefined()
+      addons.forEach(({ id, engine }, i) => {
+        const addon = installed.find((addon) => addon.type === `manifest:${id}`)
+        expect(addon).toMatchObject({ id, data: { example: i } })
+        expect(typeof addon[engine === 'stories' ? 'stories' : 'entryMeta']).toBe('function')
+      })
+    })
+  }
+})
+
 const follow = (app, url) => app.vm.commands.track(app.vm.identity, 'feeds', null, 'create', { url, data: { title: url } })
 
 const device = (id, shared, feedUrl) => mountApp({
