@@ -103,6 +103,17 @@ describe('See who covers a story', () => {
       await settle()
       await app.click(`[aria-label="Configure ${TYPE}"]`)
       await app.click(`[aria-label="Uninstall ${TYPE}"]`)
+      await app.click('[aria-label="Cancel uninstall"]')
+      await app.vm.$router.push('/signals/home')
+      await settle()
+
+      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from negative to positive')
+
+      await app.vm.$router.push('/add-ons')
+      await settle()
+      await app.click(`[aria-label="Configure ${TYPE}"]`)
+      await app.click(`[aria-label="Uninstall ${TYPE}"]`)
+      await app.click('[aria-label="Confirm uninstall"]')
       await app.vm.$router.push('/signals/home')
       await settle()
 

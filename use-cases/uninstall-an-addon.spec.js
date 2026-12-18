@@ -1,10 +1,15 @@
-import { mountApp, describe, story, event } from './helper.js'
+import { mountApp, describe, story, event, vi } from './helper.js'
 
 describe('Uninstall an add-on', () => {
   let app
+  const uninstall = '[aria-label="Uninstall CORSAnywhere"]'
+  const configure = '[aria-label="Configure CORSAnywhere"]'
+  const cancel = '[aria-label="Cancel uninstall"]'
+  const deletions = () => app.vm.state.events.filter(({ collection, action }) => collection === 'addons' && action === 'delete')
 
   beforeEach(async () => {
     app = await mountApp({
+      attachTo: document.body,
       state: {
         abc123: {
           config: {},
@@ -20,6 +25,11 @@ describe('Uninstall an add-on', () => {
     await app.click('[aria-label="Add-ons"]')
   })
 
+  afterEach(() => {
+    app.unmount()
+    vi.restoreAllMocks()
+  })
+
   story('lists the installed add-on', () => {
     expect(app.text()).toContain('CORSAnywhere Proxy')
   })
@@ -31,18 +41,55 @@ describe('Uninstall an add-on', () => {
     expect(app.find('[aria-label="Back"]').exists()).toEqual(true)
   })
 
-  describe('Removing it', () => {
+  describe('Confirming uninstall', () => {
+    let nativeConfirm
+
     beforeEach(async () => {
-      await app.click('[aria-label="Configure CORSAnywhere"]')
-      await app.click('[aria-label="Uninstall CORSAnywhere"]')
+      nativeConfirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      await app.setProps({ confirm: undefined })
+      await app.click(configure)
+      await app.click(uninstall)
     })
 
-    story('drops it from the list', () => {
-      expect(app.vm.queries.addonAdaptersForIdentity(app.vm.identity)).toHaveLength(0)
+    story('asks inside Configure without deleting or opening a native dialog', () => {
+      expect(app.text()).toContain('Uninstall CORSAnywhere Proxy?')
+      expect(nativeConfirm).not.toHaveBeenCalled()
+      expect(deletions()).toHaveLength(0)
+      expect(document.activeElement).toBe(app.find(cancel).element)
     })
 
-    event('addons.delete', {
-      objectId: '777'
-    }, () => { return { app } })
+    story('keeps the add-on and unsaved edits when canceled', async () => {
+      await app.click(cancel)
+      await app.find('[aria-label="Configure CORSAnywhere url"]').setValue('https://edited.example/')
+      await app.click(uninstall)
+      await app.click(cancel)
+
+      expect(deletions()).toHaveLength(0)
+      expect(app.vm.queries.addonAdaptersForIdentity(app.vm.identity)).toHaveLength(1)
+      expect(app.find('[aria-label="Configure CORSAnywhere url"]').element.value).toBe('https://edited.example/')
+      expect(document.activeElement).toBe(app.find(uninstall).element)
+    })
+
+    story('clears confirmation when the sheet closes', async () => {
+      await app.click('[data-sheet-close]')
+      await app.click(configure)
+
+      expect(app.find(cancel).exists()).toBe(false)
+      expect(app.find(uninstall).exists()).toBe(true)
+      expect(deletions()).toHaveLength(0)
+    })
+
+    describe('Removing it', () => {
+      beforeEach(() => app.click('[aria-label="Confirm uninstall"]'))
+
+      story('drops it from the list with one delete event', () => {
+        expect(app.vm.queries.addonAdaptersForIdentity(app.vm.identity)).toHaveLength(0)
+        expect(deletions()).toHaveLength(1)
+      })
+
+      event('addons.delete', {
+        objectId: '777'
+      }, () => { return { app } })
+    })
   })
 })

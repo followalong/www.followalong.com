@@ -38,10 +38,17 @@
 
     <Sheet
       :open="modalOpen"
-      :title="addon.title"
+      :title="confirmingUninstall ? `Uninstall ${addon.title}?` : addon.title"
       @close="modalOpen = false"
     >
+      <p
+        v-if="confirmingUninstall"
+        class="text-sm text-ink-secondary"
+      >
+        This removes the add-on and its settings.
+      </p>
       <form
+        v-else
         :id="formId"
         class="flex flex-col gap-4"
         :aria-label="`Save ${addonKey}`"
@@ -67,23 +74,45 @@
       </form>
 
       <template #footer>
-        <Button
-          v-if="!addon.id || hasFields"
-          type="submit"
-          :form="formId"
-          class="flex-1"
-          @click="save"
-        >
-          {{ submitText }}
-        </Button>
-        <Button
-          v-if="addon.id"
-          variant="destructive"
-          :aria-label="`Uninstall ${addonKey}`"
-          @click="uninstall"
-        >
-          Uninstall
-        </Button>
+        <template v-if="confirmingUninstall">
+          <Button
+            ref="cancelUninstall"
+            variant="secondary"
+            aria-label="Cancel uninstall"
+            class="flex-1"
+            @click="cancelUninstall"
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            aria-label="Confirm uninstall"
+            class="flex-1"
+            @click="uninstall"
+          >
+            Uninstall
+          </Button>
+        </template>
+        <template v-else>
+          <Button
+            v-if="!addon.id || hasFields"
+            type="submit"
+            :form="formId"
+            class="flex-1"
+            @click="save"
+          >
+            {{ submitText }}
+          </Button>
+          <Button
+            v-if="addon.id"
+            ref="uninstall"
+            variant="destructive"
+            :aria-label="`Uninstall ${addonKey}`"
+            @click="requestUninstall"
+          >
+            Uninstall
+          </Button>
+        </template>
       </template>
     </Sheet>
   </Card>
@@ -108,6 +137,7 @@ export default {
   data () {
     return {
       modalOpen: false,
+      confirmingUninstall: false,
       newAdapterConfig: { data: {} }
     }
   },
@@ -124,6 +154,7 @@ export default {
   },
   watch: {
     modalOpen () {
+      this.confirmingUninstall = false
       this.newAdapterConfig = { id: this.addon.id, type: this.addon.type, data: Object.assign({}, this.addon.data) }
     }
   },
@@ -137,15 +168,23 @@ export default {
       if (this.$route.path === '/marketplace') this.$router.push('/add-ons')
     },
 
+    async requestUninstall () {
+      this.confirmingUninstall = true
+      await this.$nextTick()
+      if (this.$refs.cancelUninstall) this.$refs.cancelUninstall.$el.focus()
+    },
+
+    async cancelUninstall () {
+      this.confirmingUninstall = false
+      await this.$nextTick()
+      if (this.$refs.uninstall) this.$refs.uninstall.$el.focus()
+    },
+
     uninstall () {
-      // The app's confirm, not the global one: it is injectable, and the raw
-      // window.confirm silently did nothing here.
-      this.app.confirm('Are you sure you want to remove this addon?')
-        .then(() => {
-          this.app.commands.removeAddonFromIdentity(this.identity, this.addon)
-          this.modalOpen = false
-        })
-        .catch(() => {})
+      if (!this.modalOpen || !this.confirmingUninstall) return
+
+      this.modalOpen = false
+      this.app.commands.removeAddonFromIdentity(this.identity, this.addon)
     }
   }
 }

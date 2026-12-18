@@ -166,6 +166,7 @@ describe('Install an add-on from the registry', () => {
       await openAddons(app)
       await app.click(`[aria-label="Configure ${TYPE}"]`)
       await app.click(`[aria-label="Uninstall ${TYPE}"]`)
+      await app.click('[aria-label="Confirm uninstall"]')
 
       expect(app.vm.queries.addonsForIdentity(app.vm.identity)).toHaveLength(0)
       expect(app.find(`[aria-label="Configure ${TYPE}"]`).exists()).toEqual(false)
