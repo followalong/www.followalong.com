@@ -67,37 +67,13 @@
       data-tone-note
       class="mt-2 text-meta text-ink-muted"
     >
-      Tone is a guess by a small model that reads only the headline. It finds
-      bad news better than good news.
+      Tone is a guess based on positive and negative words in the headline.
+      It can miss context.
     </p>
-    <p
-      v-else-if="isEnglish && tone.status === 'loading'"
-      data-tone-loading
-      class="mt-4 text-meta text-ink-muted"
-    >
-      Getting the tone model: {{ tone.progress }}%
-    </p>
-    <div
-      v-else-if="isEnglish && tone.status !== 'on'"
-      class="mt-4"
-    >
-      <p class="text-meta text-ink-muted">
-        {{ tone.status === 'failed' ? 'The tone model did not load.' : 'This device does not have the tone model. It is a 140 MB download, once.' }}
-      </p>
-      <AppButton
-        data-allow-tone
-        variant="secondary"
-        class="mt-2"
-        @click="app.commands.allowTone()"
-      >
-        {{ tone.status === 'failed' ? 'Try again' : 'Show the tone' }}
-      </AppButton>
-    </div>
   </div>
 </template>
 
 <script>
-import Button from '../button/component.vue'
 import SaveStar from '../save-star/component.vue'
 import SourceAvatar from '../source-avatar/component.vue'
 import ToneScale from '../tone-scale/component.vue'
@@ -108,16 +84,11 @@ const WORDS = ['text-warning', 'text-warning', 'text-ink-muted', 'text-following
 
 // An opened story: every source's own headline, each opening its entry.
 export default {
-  // Not as Button: `:is="'button'"` above would then draw one.
-  components: { AppButton: Button, SaveStar, SourceAvatar, ToneScale },
+  components: { SaveStar, SourceAvatar, ToneScale },
   props: ['app', 'title', 'sources', 'rows'],
   emits: ['read', 'save'],
   data: () => ({ BORDERS, WORDS, TONES, slotFor }),
   computed: {
-    tone () {
-      return this.app.queries.tone
-    },
-
     judged () {
       return this.rows.every(({ tone }) => tone !== undefined)
     },
@@ -125,10 +96,6 @@ export default {
     // As the scale reads, once there is one.
     ordered () {
       return this.judged ? this.rows.slice().sort((a, b) => a.tone - b.tone) : this.rows
-    },
-
-    isEnglish () {
-      return this.rows.every(({ english }) => english)
     },
 
     hasMarks () {

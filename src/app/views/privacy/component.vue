@@ -50,7 +50,7 @@ const PARTS = [
       'You can switch to a proxy of your own under Add-ons on the You page.',
       'Pictures, audio and video in an entry load from the site that published them. That site sees the request, as it would in any browser.',
       'The Add-ons page gets part of its list from GitHub. So does the app as it opens, if you installed an add-on from that list. GitHub sees that request, but not your feeds or what you read.',
-      'The Story Coverage add-on downloads a model from Hugging Face once, to judge the tone of headlines on your device. Hugging Face sees that request, but not your feeds or what you read.'
+      'The Story Coverage add-on compares headline words on your device. It does not send headlines anywhere.'
     ]
   },
   {

@@ -5,6 +5,7 @@ import { textByBlock } from '../../queries/presenters/excerpt.js'
 
 const PREFIX = 'manifest:'
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const STORY_DESCRIPTION = '<p>When two or more sources you follow report the same story, Home shows it once with every source under it. It marks loaded words in headlines.</p><p>Tone is a guess based on positive and negative words in English headlines. This runs on your device and needs no separate download.</p>'
 
 const isText = (value) => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value) => Array.isArray(value) && value.every(isText)
@@ -79,7 +80,7 @@ class ManifestAddon extends Adapter {
 
     this.type = type
     this.title = title
-    this.description = description
+    this.description = engine === 'stories' ? STORY_DESCRIPTION : description
     this.preview = preview
     this.labels = labels.concat('Registry')
     this.fields = {}

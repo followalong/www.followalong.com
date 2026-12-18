@@ -137,7 +137,7 @@ export default {
     enable () {
       if (!this.canEnable) return
 
-      this.app.commands.saveAddonForIdentity(this.identity, { type: typeForManifest(this.manifest) }, { allowTone: false })
+      this.app.commands.saveAddonForIdentity(this.identity, { type: typeForManifest(this.manifest) })
     },
     enableAndFollow () {
       this.enable()

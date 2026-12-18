@@ -120,18 +120,6 @@ export default {
 
     isRead () {
       return !this.app.queries.unreadEntries(this.entries).length
-    },
-
-    headlinesToJudge () {
-      return this.rows.filter(({ english, tone }) => english && tone === undefined).map(({ title }) => title)
-    }
-  },
-  watch: {
-    headlinesToJudge: {
-      immediate: true,
-      handler (titles) {
-        if (titles.length) this.app.commands.judgeTone(titles)
-      }
     }
   },
   methods: {

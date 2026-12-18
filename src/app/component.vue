@@ -203,7 +203,7 @@ import Queries from '../queries/index.js'
 import WakeLock from '../adapters/wake-lock.js'
 import KeychainAdapter from '../adapters/keychain.js'
 import Registry from '../adapters/registry.js'
-import Tone from '../adapters/addons/tone.js'
+import { clearOldTone } from '../adapters/addons/tone.js'
 import buildFetch from '../adapters/fetch.js'
 import { AwsClient } from 'aws4fetch'
 
@@ -303,10 +303,6 @@ export default {
       type: Function,
       default: (url) => window.fetch(url)
     },
-    tone: {
-      type: Object,
-      default: () => new Tone()
-    },
     openPage: {
       type: Function,
       default: openPage
@@ -340,8 +336,7 @@ export default {
       state: this.state,
       awsClient: this.awsClient,
       hostedFetch: this.hostedFetch,
-      registry: new Registry({ fetch: this.registryFetch }),
-      tone: this.tone
+      registry: new Registry({ fetch: this.registryFetch })
     })
     const commands = new Commands({
       fetch: this.fetch,
@@ -493,6 +488,7 @@ export default {
   // painted app rather than in front of it. Waiting on the network to confirm
   // a copy that is already here bought nothing and cost the whole load.
   mounted () {
+    clearOldTone()
     holdLinks()
     this.stopSearchHistory = this.$router.afterEach((to, from, failure) => {
       if (!failure) this.restoreSearch()

@@ -1,5 +1,4 @@
-import { mountApp, describe, story, vi } from './helper.js'
-import Tone from '../src/adapters/addons/tone.js'
+import { mountApp, describe, story } from './helper.js'
 import FetchError from '../src/adapters/fetch-error.js'
 
 const MANIFEST = {
@@ -15,8 +14,6 @@ const MANIFEST = {
 const TYPE = 'manifest:stories-en'
 const INSTALLED = `3/addons/777/configure/v2.1 {"type":"${TYPE}","data":{}}`
 
-const SCORES = { 'Regulator approves unproven cancer test': 0.05, 'Regulator approves cancer test': -0.9, 'Regulator approves cancer test today': 0.9 }
-
 const entry = (id, feedId, hour, title, more = {}) => {
   return `2/entries/${id}/create/v2.1 ${JSON.stringify({ feedId, data: { guid: id, title, link: `https://${feedId}.com/${id}`, pubDate: `2026-12-16T${hour}:00:00Z`, ...more } })}`
 }
@@ -31,8 +28,8 @@ const log = (...lines) => ({
       '1/signals/s1/create/v2.1 {"data":{"title":"Home","permalink":"home","order":0}}',
       ...['alpha', 'beta', 'gamma', 'other'].map((id) => `1/feeds/${id}/create/v2.1 {"url":"https://${id}.com/rss","data":{"title":"Top stories - ${id}","language":"en"}}`),
       entry('a1', 'alpha', '10', 'Regulator approves unproven cancer test', { description: '<p>The whole alpha article.</p>' }),
-      entry('b1', 'beta', '11', 'Regulator approves cancer test'),
-      entry('c1', 'gamma', '13', 'Regulator approves cancer test today', { description: '<p>The whole gamma article.</p>' }),
+      entry('b1', 'beta', '11', 'Regulator approves cancer test fraud'),
+      entry('c1', 'gamma', '13', 'Regulator approves cancer test breakthrough', { description: '<p>The whole gamma article.</p>' }),
       ...OTHERS.map((title, index) => entry(`o${index}`, 'other', `0${index}`, title)),
       entry('top', 'other', '14', 'Parliament passes budget'),
       ...lines
@@ -42,23 +39,11 @@ const log = (...lines) => ({
 
 describe('See who covers a story', () => {
   let app
-  let workers
 
   const registryFetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify({ version: 1, addons: [MANIFEST] })) })
 
-  // The model, answering as it would from its worker.
-  const createWorker = () => {
-    const worker = { terminate: vi.fn(), postMessage: (title) => setTimeout(() => worker.onmessage({ data: { title, score: SCORES[title] } })) }
-
-    workers.push(worker)
-
-    return worker
-  }
-
-  const start = async ({ lines = [INSTALLED], allowed = true, path = '/signals/home' } = {}) => {
-    if (allowed) localStorage.setItem('follow-along-tone', '"on"')
-
-    app = await mountApp({ path, registryFetch, state: log(...lines), tone: new Tone({ createWorker }) })
+  const start = async ({ lines = [INSTALLED], path = '/signals/home' } = {}) => {
+    app = await mountApp({ path, registryFetch, state: log(...lines) })
     await settle()
   }
 
@@ -104,7 +89,6 @@ describe('See who covers a story', () => {
 
   beforeEach(() => {
     localStorage.clear()
-    workers = []
   })
 
   story('previews sources on a new account and opens a group even when one feed fails', async () => {
@@ -152,24 +136,30 @@ describe('See who covers a story', () => {
   })
 
   describe('With the add-on off', () => {
-    beforeEach(() => start({ lines: [], allowed: false }))
+    beforeEach(async () => {
+      localStorage.setItem('follow-along-tone', '"on"')
+      localStorage.setItem('follow-along-tone-scores', '[]')
+      await start({ lines: [] })
+    })
 
-    story('lists every entry, and fetches no model', () => {
+    story('lists every entry and clears old model state', () => {
       expect(app.find('[data-story]').exists()).toEqual(false)
-      expect(shownTitles()).toEqual(['Parliament passes budget', 'Regulator approves cancer test today', 'Regulator approves cancer test', 'Regulator approves unproven cancer test'])
-      expect(workers).toHaveLength(0)
+      expect(localStorage.getItem('follow-along-tone')).toBeNull()
+      expect(localStorage.getItem('follow-along-tone-scores')).toBeNull()
+      expect(shownTitles()).toEqual(['Parliament passes budget', 'Regulator approves cancer test breakthrough', 'Regulator approves cancer test fraud', 'Regulator approves unproven cancer test'])
     })
   })
 
   describe('Installing it', () => {
     beforeEach(async () => {
-      await start({ lines: [], allowed: false })
+      await start({ lines: [] })
       await app.click('[aria-label="Dismiss intro"]')
       await app.click('a[href="/marketplace"]:not(nav a)')
       expect(app.find('[aria-label="Back"]').attributes('href')).toEqual('/signals/home')
       expect(app.find('section h2').text()).toEqual('Reading')
       await app.click('[aria-label="Show reading add-ons"]')
       await app.click(`[aria-label="Configure ${TYPE}"]`)
+      expect(app.text()).toContain('needs no separate download')
       await app.submit(`[aria-label="Save ${TYPE}"]`)
       expect(app.vm.$route.path).toEqual('/add-ons')
       expect(app.find('[aria-label="Back"]').attributes('href')).toEqual('/settings')
@@ -179,7 +169,7 @@ describe('See who covers a story', () => {
 
     story('shows the story once, with its tone, where its newest entry was', () => {
       expect(shownTitles().slice(0, 3)).toEqual(['Parliament passes budget', 'Regulator approves unproven cancer test', 'Volcano erupts nearby'])
-      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from negative to positive')
+      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from slightly negative to slightly positive')
     })
 
     story('returns from a source to its story and then Home', async () => {
@@ -202,7 +192,7 @@ describe('See who covers a story', () => {
       await app.vm.$router.push('/signals/home')
       await settle()
 
-      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from negative to positive')
+      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources, from slightly negative to slightly positive')
 
       await app.vm.$router.push('/add-ons')
       await settle()
@@ -213,9 +203,7 @@ describe('See who covers a story', () => {
       await settle()
 
       expect(app.find('[data-story]').exists()).toEqual(false)
-      expect(shownTitles()).toContain('Regulator approves cancer test today')
-      expect(localStorage.getItem('follow-along-tone')).toEqual(null)
-      expect(localStorage.getItem('follow-along-tone-scores')).toEqual(null)
+      expect(shownTitles()).toContain('Regulator approves cancer test breakthrough')
     })
   })
 
@@ -236,7 +224,7 @@ describe('See who covers a story', () => {
     story('lists each source from negative to positive, with its own headline', () => {
       const rows = app.findAll('[data-story-source]')
 
-      expect(rows.map((row) => row.find('[data-tone]').text())).toEqual(['Negative', 'Neutral', 'Positive'])
+      expect(rows.map((row) => row.find('[data-tone]').text())).toEqual(['Slightly negative', 'Neutral', 'Slightly positive'])
       expect(rows[1].text()).toContain('alpha')
       expect(rows[1].text()).toContain('Regulator approves unproven cancer test')
       expect(app.text()).toContain('Tone is a guess')
@@ -273,7 +261,7 @@ describe('See who covers a story', () => {
       await settle()
 
       expect(readEntries()).toEqual(['a1', 'b1', 'c1'])
-      expect(shownTitles()).not.toContain('Regulator approves cancer test today')
+      expect(shownTitles()).not.toContain('Regulator approves cancer test breakthrough')
     })
   })
 
@@ -290,29 +278,17 @@ describe('See who covers a story', () => {
     expect(readEntries()).toEqual(others.sort())
   })
 
-  describe('On a device that has not agreed to the download', () => {
-    beforeEach(() => start({ allowed: false }))
+  story('ignores old model scores and shows tone immediately', async () => {
+    localStorage.setItem('follow-along-tone-scores', JSON.stringify([['Regulator approves cancer test fraud', 0.9]]))
+    await start()
+    await openStory()
 
-    story('shows the sources in a plain row, with no tone', async () => {
-      expect(app.find('[data-story-kicker]').text()).toEqual('3 sources')
-      expect(app.find('[data-tone-scale]').exists()).toEqual(false)
-      expect(workers).toHaveLength(0)
-
-      await openStory()
-      expect(app.find('[data-tone]').exists()).toEqual(false)
-    })
-
-    story('gets the model when asked', async () => {
-      await openStory()
-      await app.click('[data-allow-tone]')
-      await settle()
-
-      expect(app.findAll('[data-tone]')).toHaveLength(3)
-    })
+    expect(app.findAll('[data-tone]').map((label) => label.text())).toEqual(['Slightly negative', 'Neutral', 'Slightly positive'])
+    expect(app.find('[data-allow-tone]').exists()).toEqual(false)
   })
 
   story('counts a source that posts twice once', async () => {
-    await start({ lines: [INSTALLED, entry('b2', 'beta', '12', 'Regulator approves cancer test')] })
+    await start({ lines: [INSTALLED, entry('b2', 'beta', '12', 'Regulator approves cancer test fraud')] })
 
     expect(app.find('[data-story-kicker]').text()).toContain('3 sources')
     await openStory()

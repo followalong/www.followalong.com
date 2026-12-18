@@ -3,6 +3,7 @@ import linkifyHtml from 'linkify-html'
 import { ADAPTERS, None } from './addons.js'
 import ManifestAddon, { isManifestType, typeForAddon, typeForManifest } from '../adapters/addons/manifest.js'
 import HostedAdapter, { SAYS } from '../adapters/hosted.js'
+import { scoreFor } from '../adapters/addons/tone.js'
 import SORT_BY_ORDER from './sorters/sort-by-order.js'
 import SORT_BY_TIME from './sorters/sort-by-time.js'
 import SORT_BY_FEED_TITLE from './sorters/sort-by-feed-title.js'
@@ -1125,7 +1126,7 @@ class Queries {
     return addon.stories(items).map((story) => story.map(({ id }) => id))
   }
 
-  // One row per entry of a story. `tone` is missing until it is known.
+  // One row per entry of a story. Only English headlines get a tone.
   rowsForStory (identity, entries) {
     const addon = this.storyAddonForIdentity(identity)
 
@@ -1140,8 +1141,7 @@ class Queries {
         image: this.imageForEntry(entry) || '',
         title: item.title,
         parts: english ? addon.partsOf(item.title) : [{ text: item.title }],
-        english,
-        tone: english ? this.tone.scoreFor(item.title) : undefined
+        tone: english ? scoreFor(item.title) : undefined
       }
     })
   }
