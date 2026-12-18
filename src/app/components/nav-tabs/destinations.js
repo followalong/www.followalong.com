@@ -13,7 +13,7 @@ const UNDER_YOU = ['/settings', '/help', '/about', '/terms', '/privacy', '/stora
 
 const OWNED_BY = {
   '/': (path) => path === '/' || (path.startsWith('/signals') && path !== SAVED),
-  '/following': (path) => path.startsWith('/following') || path.startsWith('/http'),
+  '/following': (path) => /^\/story-coverage\/?$/.test(path) || path.startsWith('/following') || path.startsWith('/http'),
   [SAVED]: (path) => path === SAVED,
   '/marketplace': (path) => /^\/marketplace\/?$/i.test(path),
   '/settings': (path) => UNDER_YOU.some((prefix) => path.startsWith(prefix))

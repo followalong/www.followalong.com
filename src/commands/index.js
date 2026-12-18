@@ -977,11 +977,11 @@ class Commands {
     this.track(identity, 'feeds', feed.id, 'unpause')
   }
 
-  saveAddonForIdentity (identity, addon) {
+  saveAddonForIdentity (identity, addon, { allowTone = true } = {}) {
     this.track(identity, 'addons', addon.id, 'configure', { type: addon.type, data: addon.data || {} })
 
     // Its description names the download, so installing it here agrees to it.
-    if (this.queries.adapterForAddonForIdentity(identity, addon).stories) this.allowTone()
+    if (allowTone && this.queries.adapterForAddonForIdentity(identity, addon).stories) this.allowTone()
   }
 
   refreshRegistry () {

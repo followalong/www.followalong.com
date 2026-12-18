@@ -1,6 +1,12 @@
 <template>
   <PageBody>
-    <div class="flex justify-end px-4 pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+      <router-link
+        to="/story-coverage"
+        class="inline-flex min-h-touch items-center font-semibold text-primary underline"
+      >
+        Story Coverage
+      </router-link>
       <Button
         class="min-h-touch"
         @click="app.openSearch($event.currentTarget)"

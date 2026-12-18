@@ -1,5 +1,6 @@
 import { mountApp, describe, story, vi } from './helper.js'
 import Tone from '../src/adapters/addons/tone.js'
+import FetchError from '../src/adapters/fetch-error.js'
 
 const MANIFEST = {
   id: 'stories-en',
@@ -68,10 +69,86 @@ describe('See who covers a story', () => {
   const shownTitles = () => app.findAll('article h2').map((h2) => h2.text())
   const readEntries = () => app.vm.queries.entriesForIdentity(app.vm.identity).filter((one) => one.readAt).map(({ id }) => id).sort()
   const openStory = () => app.click('[aria-label="Open story a1"]')
+  const starterUrls = [
+    'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'https://www.theguardian.com/world/rss',
+    'https://www.aljazeera.com/xml/rss/all.xml'
+  ]
+  const followed = () => app.vm.queries.feedsForIdentity(app.vm.identity)
+  const enabled = () => app.vm.queries.storyAddonForIdentity(app.vm.identity)
+  const button = (label) => app.findAll('main button').find((candidate) => candidate.text() === label)
+  const press = async (label) => {
+    await button(label).trigger('click')
+    await settle()
+  }
+
+  const startFresh = async () => {
+    app = await mountApp({
+      path: '/following',
+      registryFetch,
+      fetch: async (url) => {
+        const index = starterUrls.findIndex((source) => String(url).endsWith(source))
+        if (index < 0 || index === 2) throw new FetchError(503, url)
+
+        const date = new Date().toUTCString()
+        const item = (title, id) => `<item><title>${title}</title><guid>${id}</guid><link>https://source${index}.test/${id}</link><pubDate>${date}</pubDate></item>`
+        return {
+          status: 200,
+          body: `<rss version="2.0"><channel><title>World ${index}</title><language>en</language>${item('Regulator approves cancer test', 'match')}${item(OTHERS[index], 'other')}</channel></rss>`
+        }
+      }
+    })
+    await app.click('main a[href="/story-coverage"]')
+    await settle()
+  }
 
   beforeEach(() => {
     localStorage.clear()
     workers = []
+  })
+
+  story('previews sources on a new account and opens a group even when one feed fails', async () => {
+    await startFresh()
+    expect(app.text()).toContain('BBC News World')
+    expect(app.text()).toContain('The Guardian World')
+    expect(app.text()).toContain('Al Jazeera')
+    expect(followed()).toHaveLength(1)
+    expect(enabled()).toBeUndefined()
+
+    await press('Enable coverage and follow 3 sources')
+    expect(followed()).toHaveLength(4)
+    expect(app.text()).toContain('Could not load: Al Jazeera')
+    expect(localStorage.getItem('follow-along-tone')).toBeNull()
+
+    const label = app.find('[aria-label^="Open story "]').attributes('aria-label')
+    await app.click(`[aria-label="${label}"]`)
+    expect(app.findAll('[data-story-source]')).toHaveLength(2)
+    expect(app.vm.$route.path).toBe('/story-coverage')
+  })
+
+  story('enables coverage alone, then follows only missing sources', async () => {
+    await startFresh()
+    app.vm.commands.followFeedsForIdentity(app.vm.identity, [{ title: 'BBC', url: starterUrls[0] }])
+    await press('Enable coverage with my existing feeds')
+    expect(enabled()).toBeTruthy()
+    expect(followed()).toHaveLength(2)
+    expect(app.text()).toContain('No matching stories yet')
+
+    await app.vm.$router.push('/following')
+    await app.click('main a[href="/story-coverage"]')
+    expect(button('Enable coverage with my existing feeds')).toBeUndefined()
+    await press('Follow 2 missing sources')
+    expect(followed()).toHaveLength(4)
+    expect(followed().filter(({ url }) => url === starterUrls[0])).toHaveLength(1)
+  })
+
+  story('keeps the preview available when the add-on cannot load', async () => {
+    app = await mountApp({ path: '/story-coverage' })
+    await settle()
+    expect(app.text()).toContain('The Story Coverage add-on is unavailable')
+    expect(app.text()).toContain('BBC News World')
+    expect(button('Enable coverage and follow 3 sources')).toBeUndefined()
+    expect(followed()).toHaveLength(1)
   })
 
   describe('With the add-on off', () => {
