@@ -33,14 +33,17 @@ describe('Mute Words on Home', () => {
   story('installs, filters only Home, and restores entries when disabled', async () => {
     localStorage.clear()
     const registryFetch = async () => ({ ok: true, text: async () => JSON.stringify({ version: 1, addons: [manifest] }) })
-    const app = await mountApp({ path: '/marketplace', registryFetch, state })
+    const app = await mountApp({ path: '/marketplace', registryFetch, state, attachTo: document.body })
     const go = async (path) => {
       await app.vm.$router.push(path)
       await app.wait()
     }
     const titles = () => app.findAll('article h2').map((h2) => h2.text())
     const configure = () => app.click(`[aria-label="Configure ${TYPE}"]`)
-    const save = () => app.submit(`[aria-label="Save ${TYPE}"]`)
+    const save = async () => {
+      app.get(`button[form="addon-form-${TYPE}"]`).element.click()
+      await app.wait()
+    }
     const words = () => app.find(`[aria-label="Configure ${TYPE} words"]`)
     const enabled = () => app.find('input[name="input-enabled"]')
 
@@ -48,6 +51,7 @@ describe('Mute Words on Home', () => {
     await configure()
     await words().setValue(' breaking, CAFE\u0301, ')
     await save()
+    expect(app.vm.queries.addonsForIdentity(app.vm.identity).filter((addon) => addon.type === TYPE)).toHaveLength(1)
     await go('/signals/home')
     expect(titles()).toEqual(['Record-breakingly fast'])
 

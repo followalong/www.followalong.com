@@ -85,7 +85,7 @@
           :placeholder="field.placeholder"
         />
         <label
-          v-if="mutesWords"
+          v-if="mutesWords && hasFields"
           class="flex items-center gap-2 text-sm"
         >
           <input
@@ -123,7 +123,6 @@
             type="submit"
             :form="formId"
             class="flex-1"
-            @click="save"
           >
             {{ mutesWords && addon.id ? 'Save' : submitText }}
           </Button>
