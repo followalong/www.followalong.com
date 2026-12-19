@@ -111,10 +111,13 @@ export default {
       const adopted = this.queries.allIdentities().find((held) => held.id === id)
 
       this.mergeDuplicateEntriesForIdentity(adopted)
-      this.followFeedsForIdentity(adopted, this.queries.feedsForIdentity(from).map((feed) => ({
+      const carry = (feeds) => feeds.map((feed) => ({
         url: this.queries.urlForFeed(feed),
         title: this.queries.titleForFeed(feed)
-      })))
+      }))
+
+      this.followFeedsForIdentity(adopted, carry(this.queries.feedsForIdentity(from)))
+      this.followFeedsForIdentity(adopted, carry(this.queries.storiesOnlyFeedsForIdentity(from)), { storiesOnly: true })
 
       // Not waited for: deleting a database waits on every other tab that
       // has it open. Memory and config go at once.

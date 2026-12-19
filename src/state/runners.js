@@ -208,6 +208,8 @@ export default {
   'feeds.clearFailure': UNTIMESTAMP('failedAt'),
   'feeds.pause': TIMESTAMP('pausedAt'),
   'feeds.unpause': UNTIMESTAMP('pausedAt'),
+  'feeds.storiesOnly': TIMESTAMP('storiesOnlyAt'),
+  'feeds.unstoriesOnly': UNTIMESTAMP('storiesOnlyAt'),
   'entries.create': EventStore.RUNNERS.CREATE, // TODO: We can't use nested func because feedId is outside of data; OK because feedId is immutable for now
   'entries.update': EventStore.RUNNERS.UPDATE,
   'entries.delete': EventStore.RUNNERS.DELETE,

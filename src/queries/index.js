@@ -230,10 +230,23 @@ class Queries {
     return (identity && identity.name) || 'My Account'
   }
 
-  entriesForIdentity (identity) {
-    return this._memo(identity, 'entries', () => {
+  // Every entry, Stories only feeds included. For what keeps, syncs or merges.
+  allEntriesForIdentity (identity) {
+    return this._memo(identity, 'allEntries', () => {
       return this.sortEntries(this.state.findAll(identity.id, 'entries'))
     }, ['entries'])
+  }
+
+  // What the reader sees: entries of Stories only feeds belong to Story Coverage.
+  entriesForIdentity (identity) {
+    return this._memo(identity, 'entries', () => {
+      const hidden = new Set(this.allFeedsForIdentity(identity)
+        .filter((feed) => this.isFeedStoriesOnly(feed))
+        .map((feed) => feed.id))
+      const all = this.allEntriesForIdentity(identity)
+
+      return hidden.size ? all.filter((entry) => !hidden.has(entry.feedId)) : all
+    }, ['entries', 'feeds'])
   }
 
   // The entries a roll up carries forward. Per feed, because one cap over the
@@ -242,7 +255,7 @@ class Queries {
   entriesWorthKeepingForIdentity (identity, keepReadPerFeed = KEEP_READ_PER_FEED) {
     const kept = {}
 
-    return this.entriesForIdentity(identity).filter((entry) => {
+    return this.allEntriesForIdentity(identity).filter((entry) => {
       if (!this.isEntryRead(entry) || this.isEntrySaved(entry)) {
         return true
       }
@@ -519,15 +532,26 @@ class Queries {
     })
   }
 
-  feedsForIdentity (identity) {
-    return this._memo(identity, 'feeds', () => {
+  // Every feed, Stories only feeds included. For fetching, syncing and dedupe.
+  allFeedsForIdentity (identity) {
+    return this._memo(identity, 'allFeeds', () => {
       return this.state.findAll(identity.id, 'feeds')
         .sort(SORT_BY_FEED_TITLE(this))
     }, ['feeds'])
   }
 
+  feedsForIdentity (identity) {
+    return this._memo(identity, 'feeds', () => {
+      return this.allFeedsForIdentity(identity).filter((feed) => !this.isFeedStoriesOnly(feed))
+    }, ['feeds'])
+  }
+
+  storiesOnlyFeedsForIdentity (identity) {
+    return this.allFeedsForIdentity(identity).filter((feed) => this.isFeedStoriesOnly(feed))
+  }
+
   unpausedFeedsForIdentity (identity) {
-    return this.feedsForIdentity(identity)
+    return this.allFeedsForIdentity(identity)
       .filter((feed) => !this.isFeedPaused(feed))
   }
 
@@ -595,12 +619,12 @@ class Queries {
   // Failed, but not because anything answered: no status means no HTTP
   // response ever came back.
   feedsWithUnrefusedFailureForIdentity (identity) {
-    return this.feedsForIdentity(identity)
+    return this.allFeedsForIdentity(identity)
       .filter((feed) => feed.failedAt && !feed.failureStatus)
   }
 
   feedsWithoutUrlForIdentity (identity) {
-    return this.feedsForIdentity(identity)
+    return this.allFeedsForIdentity(identity)
       .filter((feed) => !this.urlForFeed(feed))
   }
 
@@ -776,6 +800,10 @@ class Queries {
     return !!feed.pausedAt
   }
 
+  isFeedStoriesOnly (feed) {
+    return !!(feed && feed.storiesOnlyAt)
+  }
+
   unreadEntries (entries) {
     return entries.filter((entry) => !this.isEntryRead(entry))
   }
@@ -864,8 +892,8 @@ class Queries {
   // lost — they simply did not load, and saying so beats showing an empty app.
   backupContentsForIdentity (identity) {
     return {
-      feeds: this.feedsForIdentity(identity).length,
-      entries: this.entriesForIdentity(identity).length,
+      feeds: this.allFeedsForIdentity(identity).length,
+      entries: this.allEntriesForIdentity(identity).length,
       events: this.findAllEvents(identity).length
     }
   }

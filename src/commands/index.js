@@ -82,10 +82,11 @@ class Commands {
     DEFAULT_SIGNALS.forEach((signal) => this.addSignalToIdentity(identity, signal))
   }
 
-  addFeedToIdentity (identity, url, data, entries = []) {
+  addFeedToIdentity (identity, url, data, entries = [], { storiesOnly = false } = {}) {
     const event = this.track(identity, 'feeds', null, 'create', { url, data })
 
     const feed = this.queries.feedForIdentity(identity, event.objectId)
+    if (storiesOnly) this.markFeedStoriesOnlyForIdentity(identity, feed)
     entries.forEach((entry) => {
       this.upsertEntryForIdentity(identity, feed, entry)
     })
@@ -112,8 +113,8 @@ class Commands {
 
   // Each address once: one the identity already follows, or that comes twice,
   // is counted and skipped.
-  followFeedsForIdentity (identity, feeds) {
-    const known = new Set(this.queries.feedsForIdentity(identity).map((feed) => this.queries.urlForFeed(feed)))
+  followFeedsForIdentity (identity, feeds, { storiesOnly = false } = {}) {
+    const known = new Set(this.queries.allFeedsForIdentity(identity).map((feed) => this.queries.urlForFeed(feed)))
     const report = { followed: 0, skipped: 0 }
 
     feeds.forEach(({ url, title }) => {
@@ -124,7 +125,7 @@ class Commands {
 
       known.add(url)
       report.followed++
-      this.addFeedToIdentity(identity, url, { title })
+      this.addFeedToIdentity(identity, url, { title }, [], { storiesOnly })
     })
 
     return report
@@ -557,7 +558,7 @@ class Commands {
   mergeDuplicateEntriesForIdentity (identity) {
     const byKey = {}
 
-    this.queries.entriesForIdentity(identity).forEach((entry) => {
+    this.queries.allEntriesForIdentity(identity).forEach((entry) => {
       let key
 
       try {
@@ -977,6 +978,14 @@ class Commands {
     this.track(identity, 'feeds', feed.id, 'unpause')
   }
 
+  markFeedStoriesOnlyForIdentity (identity, feed) {
+    this.track(identity, 'feeds', feed.id, 'storiesOnly')
+  }
+
+  unmarkFeedStoriesOnlyForIdentity (identity, feed) {
+    this.track(identity, 'feeds', feed.id, 'unstoriesOnly')
+  }
+
   saveAddonForIdentity (identity, addon) {
     this.track(identity, 'addons', addon.id, 'configure', { type: addon.type, data: addon.data || {} })
   }
@@ -1026,7 +1035,7 @@ class Commands {
   // refetches itself from the feeds, and copying thousands of them makes the
   // clipboard useless for the thing it is for.
   portableIdentity (identity) {
-    const saved = this.queries.entriesForIdentity(identity)
+    const saved = this.queries.allEntriesForIdentity(identity)
       .filter((entry) => this.queries.isEntrySaved(entry))
       .map((entry) => entry.id)
 
@@ -1159,7 +1168,7 @@ class Commands {
 
     // Uncapped: standing in for other snapshots is not the moment to decide
     // what to throw away, because they are the only copy of what they hold.
-    const replacement = this.projectionOfIdentity(identity, this.queries.entriesForIdentity(identity))
+    const replacement = this.projectionOfIdentity(identity, this.queries.allEntriesForIdentity(identity))
 
     if (!this.holdsEverythingIn(replacement, rollups)) {
       return console.warn('Not unifying the rollups: the replacement does not hold everything they do')
@@ -1200,7 +1209,7 @@ class Commands {
   projectionOfIdentity (identity, entries) {
     return {
       identity,
-      feeds: this.queries.feedsForIdentity(identity),
+      feeds: this.queries.allFeedsForIdentity(identity),
       entries: entries || this.queries.entriesWorthKeepingForIdentity(identity),
       signals: this.queries.signalsForIdentityForProjection(identity),
       addons: this.queries.addonsForIdentity(identity)

@@ -22,6 +22,7 @@ test('Catch me up marks this feed read and offers Undo for what changed', async 
       titleForEntry: () => '',
       lastUpdatedForFeed: () => null,
       isFeedPaused: () => false,
+      isFeedStoriesOnly: () => false,
       unreadEntries: (e) => e
     }
   }

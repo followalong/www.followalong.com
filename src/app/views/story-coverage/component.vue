@@ -45,6 +45,32 @@
       </Button>
     </Card>
 
+    <Card
+      v-if="storiesOnlyFeeds.length"
+      as="section"
+      data-stories-only-feeds
+    >
+      <h2 class="text-card font-bold text-ink">
+        Stories only feeds
+      </h2>
+      <p class="mt-1 text-ink-muted">
+        These feeds appear only here. Open one to show it everywhere again.
+      </p>
+      <ul class="mt-3 space-y-1">
+        <li
+          v-for="feed in storiesOnlyFeeds"
+          :key="feed.id"
+        >
+          <router-link
+            :to="`/${queries.urlForFeed(feed)}`"
+            class="font-semibold text-primary underline"
+          >
+            {{ queries.titleForFeed(feed) }}
+          </router-link>
+        </li>
+      </ul>
+    </Card>
+
     <div role="status">
       <EmptyState v-if="!enabled && checkingRegistry">
         Checking for Story Coverage…
@@ -119,7 +145,7 @@ export default {
       return !this.enabled && this.manifest
     },
     starterFeeds () {
-      const followed = new Map(this.queries.feedsForIdentity(this.identity).map((feed) => [this.queries.urlForFeed(feed), feed]))
+      const followed = new Map(this.queries.allFeedsForIdentity(this.identity).map((feed) => [this.queries.urlForFeed(feed), feed]))
       return this.sources.map((source) => ({ source, feed: followed.get(source.url) }))
     },
     missing () {
@@ -129,6 +155,9 @@ export default {
       const count = this.missing.length
       return `${count} ${count === this.sources.length ? '' : 'missing '}${count === 1 ? 'source' : 'sources'}`
     },
+    storiesOnlyFeeds () {
+      return this.queries.storiesOnlyFeedsForIdentity(this.identity)
+    },
     failed () {
       return this.starterFeeds.filter(({ feed }) => this.queries.fetchErrorForFeed(feed))
     },
@@ -136,7 +165,7 @@ export default {
       if (!this.enabled) return []
 
       const cutoff = Date.now() - WEEK
-      const entries = this.queries.feedsForIdentity(this.identity)
+      const entries = this.queries.allFeedsForIdentity(this.identity)
         .flatMap((feed) => this.queries.entriesForFeed(this.identity, feed))
         .filter((entry) => this.queries.dateForEntry(entry).getTime() >= cutoff)
       const byId = new Map(entries.map((entry) => [entry.id, entry]))
@@ -168,9 +197,9 @@ export default {
 
       this.fetching = 'follow'
       try {
-        this.app.commands.followFeedsForIdentity(identity, missing)
+        this.app.commands.followFeedsForIdentity(identity, missing, { storiesOnly: true })
         const added = new Set(missing.map(({ url }) => url))
-        const feeds = this.queries.feedsForIdentity(identity).filter((feed) => added.has(this.queries.urlForFeed(feed)))
+        const feeds = this.queries.allFeedsForIdentity(identity).filter((feed) => added.has(this.queries.urlForFeed(feed)))
 
         await this.fetchStarterFeeds(identity, feeds)
       } finally {

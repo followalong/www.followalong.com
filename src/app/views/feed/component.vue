@@ -139,6 +139,19 @@
           </template>
         </ListRow>
         <ListRow
+          v-if="existingFeed"
+          title="Stories only"
+          :meta="app.queries.isFeedStoriesOnly(existingFeed) ? 'only in Story Coverage' : 'show only in Story Coverage'"
+          action
+          aria-label="Stories only"
+          :aria-pressed="app.queries.isFeedStoriesOnly(existingFeed)"
+          @click="toggleStoriesOnly"
+        >
+          <template #trailing>
+            <span />
+          </template>
+        </ListRow>
+        <ListRow
           title="Copy URL"
           :meta="copiedUrl ? 'Copied' : url"
           action
@@ -388,6 +401,14 @@ export default {
 
       this.app.commands.addFeedToIdentity(this.identity, this.remoteFeed.url, this.remoteFeed.data, this.remoteFeed.entries.map((e) => e.data))
       this.app.commands.showNewEntries(this.identity)
+    },
+
+    toggleStoriesOnly () {
+      if (this.app.queries.isFeedStoriesOnly(this.existingFeed)) {
+        return this.app.commands.unmarkFeedStoriesOnlyForIdentity(this.identity, this.existingFeed)
+      }
+
+      this.app.commands.markFeedStoriesOnlyForIdentity(this.identity, this.existingFeed)
     },
 
     togglePause () {

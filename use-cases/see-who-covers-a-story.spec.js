@@ -59,7 +59,7 @@ describe('See who covers a story', () => {
     'https://www.theguardian.com/world/rss',
     'https://www.aljazeera.com/xml/rss/all.xml'
   ]
-  const followed = () => app.vm.queries.feedsForIdentity(app.vm.identity)
+  const followed = () => app.vm.queries.allFeedsForIdentity(app.vm.identity)
   const enabled = () => app.vm.queries.storyAddonForIdentity(app.vm.identity)
   const button = (label) => app.findAll('main button').find((candidate) => candidate.text() === label)
   const press = async (label) => {
@@ -107,6 +107,8 @@ describe('See who covers a story', () => {
 
     await press('Enable coverage and follow 3 sources')
     expect(followed()).toHaveLength(4)
+    expect(app.vm.queries.storiesOnlyFeedsForIdentity(app.vm.identity)).toHaveLength(3)
+    expect(app.vm.queries.feedsForIdentity(app.vm.identity)).toHaveLength(1)
     expect(app.text()).toContain('Could not load: Al Jazeera')
     expect(localStorage.getItem('follow-along-tone')).toBeNull()
 

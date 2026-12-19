@@ -16,6 +16,7 @@ async function render (entries, eligibleEntries = entries) {
       titleForEntry: (entry) => entry.title,
       lastUpdatedForFeed: () => null,
       isFeedPaused: () => false,
+      isFeedStoriesOnly: () => false,
       unreadEntries: () => []
     },
     commands: {
