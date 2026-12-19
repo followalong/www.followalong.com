@@ -385,6 +385,14 @@ export default {
       } else if (event.key === '/') {
         event.preventDefault()
         this.app.openSearch(document.querySelector('[data-search-opener]'))
+      } else if (event.key === 'm' && this.shownItems[this.selected]) {
+        const item = this.shownItems[this.selected]
+
+        if (this.app.queries.unreadEntries(item).length) {
+          this.app.commands.markStoryAsReadForIdentity(this.identity, item)
+        } else {
+          this.app.commands.markStoryAsUnreadForIdentity(this.identity, item)
+        }
       }
     },
 

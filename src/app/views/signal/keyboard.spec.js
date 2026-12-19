@@ -154,3 +154,29 @@ test('/ opens search from the nav search button, but not in an input or with Cmd
   expect(wrapper.vm.app.openSearch).toHaveBeenCalledWith(opener)
   expect(event.defaultPrevented).toBe(true)
 })
+
+test('m marks the selected entry read, m again marks it unread, and m in an input does nothing', async () => {
+  render()
+  const app = wrapper.props('app')
+  const read = new Set()
+  app.queries.unreadEntries = (entries) => entries.filter((e) => !read.has(e.id))
+  app.commands.markStoryAsReadForIdentity = (_, entries) => entries.forEach((e) => read.add(e.id))
+  app.commands.markStoryAsUnreadForIdentity = (_, entries) => entries.forEach((e) => read.delete(e.id))
+  const unread = () => app.queries.unreadEntries(wrapper.vm.entries).length
+
+  await press('m')
+  expect(unread()).toBe(3)
+
+  await press('j')
+  await press('m')
+  expect(unread()).toBe(2)
+  expect(read.has(1)).toBe(true)
+  expect(selected()).toEqual(['1'])
+
+  await press('m')
+  expect(unread()).toBe(3)
+
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('m', input)
+  expect(unread()).toBe(3)
+})
