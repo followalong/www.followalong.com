@@ -46,5 +46,19 @@ describe('Start with nothing followed', () => {
 
       expect(app.find('[data-search-panel]').exists()).toEqual(true)
     })
+
+    story('says how to start, with a search button in the empty state', async () => {
+      expect(app.text()).toContain('Follow a site or podcast to start reading.')
+      await app.click('[data-empty-feeds] button')
+
+      expect(app.find('[data-search-panel]').exists()).toEqual(true)
+    })
+
+    story('offers an OPML import that opens the import sheet', async () => {
+      await app.click('[data-empty-feeds] a')
+      await app.until(() => app.text().includes('Import feeds from OPML'))
+
+      expect(app.find('[aria-label="OPML to import"]').exists()).toEqual(true)
+    })
   })
 })

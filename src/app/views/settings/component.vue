@@ -730,6 +730,7 @@ export default {
   },
 
   mounted () {
+    this.importOpen = this.$route.query.import === '1'
     this.readStrategy()
   },
 

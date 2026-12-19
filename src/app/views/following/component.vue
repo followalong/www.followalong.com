@@ -36,8 +36,25 @@
       />
     </Card>
 
-    <EmptyState v-if="!allFeeds.length">
-      You follow no feeds yet.
+    <EmptyState
+      v-if="!allFeeds.length"
+      data-empty-feeds
+    >
+      <p>Follow a site or podcast to start reading.</p>
+      <div class="mt-2 flex flex-wrap items-center justify-center gap-4">
+        <Button
+          class="min-h-touch"
+          @click="app.openSearch($event.currentTarget)"
+        >
+          Find a feed
+        </Button>
+        <router-link
+          to="/settings?import=1"
+          class="inline-flex min-h-touch items-center font-semibold text-primary underline"
+        >
+          Import OPML
+        </router-link>
+      </div>
     </EmptyState>
 
     <EmptyState v-else-if="!feeds.length">
