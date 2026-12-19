@@ -387,6 +387,23 @@ class Queries {
       .length
   }
 
+  // entriesForFeed is unread-first, so the newest date is a max, not [0].
+  newestEntryAtForFeed (identity, feed) {
+    const newest = Math.max(...this.entriesForFeed(identity, feed)
+      .map((entry) => this.dateForEntry(entry).getTime())
+      .filter((time) => !isNaN(time)))
+
+    return isFinite(newest) ? new Date(newest) : null
+  }
+
+  // Whole 30-day months since the newest entry; 0 unless past 90 days.
+  quietMonthsForFeed (identity, feed, now = Date.now()) {
+    const newest = this.newestEntryAtForFeed(identity, feed)
+    const days = newest ? (now - newest.getTime()) / (24 * 60 * 60 * 1000) : 0
+
+    return days > 90 ? Math.max(3, Math.floor(days / 30)) : 0
+  }
+
   lastEntryForFeed (identity, feed) {
     return this.entriesForFeed(identity, feed)[0]
   }

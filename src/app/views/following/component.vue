@@ -15,13 +15,26 @@
       </Button>
     </div>
 
-    <SearchBox
+    <div
       v-if="allFeeds.length"
-      v-model="filter"
-      scope="feeds"
-      aria-label="Filter feeds"
-      :hint="`${feeds.length} feeds`"
-    />
+      class="flex items-center gap-2"
+    >
+      <div class="flex-1 min-w-0">
+        <SearchBox
+          v-model="filter"
+          scope="feeds"
+          aria-label="Filter feeds"
+          :hint="`${feeds.length} feeds`"
+        />
+      </div>
+      <FilterChip
+        v-if="quietFeeds.length || quietOnly"
+        :selected="quietOnly"
+        @select="quietOnly = !quietOnly"
+      >
+        Quiet · {{ quietFeeds.length }}
+      </FilterChip>
+    </div>
 
     <Card
       v-if="feeds.length"
@@ -57,6 +70,10 @@
       </div>
     </EmptyState>
 
+    <EmptyState v-else-if="!feeds.length && quietOnly">
+      No quiet feeds.
+    </EmptyState>
+
     <EmptyState v-else-if="!feeds.length">
       No feeds match “{{ filter }}”.
     </EmptyState>
@@ -85,6 +102,7 @@ import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
 import SearchBox from '../../components/search-box/component.vue'
 import Button from '../../components/button/component.vue'
+import FilterChip from '../../components/filter-chip/component.vue'
 import { bookmarkletHref, showBookmarklet } from '../../bookmarklet.js'
 
 export default {
@@ -94,13 +112,15 @@ export default {
     Card,
     EmptyState,
     SearchBox,
-    Button
+    Button,
+    FilterChip
   },
 
   props: ['app', 'identity'],
 
   data: () => ({
     filter: '',
+    quietOnly: false,
     bookmarkletHref: bookmarkletHref('https://www.followalong.com'),
     showBookmarklet: showBookmarklet(window)
   }),
@@ -113,12 +133,17 @@ export default {
       return this.app.queries.feedsForIdentity(this.identity)
     },
 
+    quietFeeds () {
+      return this.allFeeds.filter((feed) => this.app.queries.quietMonthsForFeed(this.identity, feed))
+    },
+
     feeds () {
       const filter = this.filter.trim().toLowerCase()
+      const feeds = this.quietOnly ? this.quietFeeds : this.allFeeds
 
-      if (!filter) return this.allFeeds
+      if (!filter) return feeds
 
-      return this.allFeeds.filter((feed) => {
+      return feeds.filter((feed) => {
         return this.app.queries.titleForFeed(feed).toLowerCase().includes(filter)
       })
     }

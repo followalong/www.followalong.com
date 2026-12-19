@@ -34,6 +34,11 @@
         class="flex-none rounded-pill bg-surface-sunken px-2 py-0.5 text-tiny font-bold text-ink-muted"
       >Paused</span>
       <span
+        v-if="quietMonths"
+        data-quiet-badge
+        class="flex-none text-tiny text-ink-muted"
+      >Quiet for {{ quietMonths }} months</span>
+      <span
         v-if="unread"
         class="flex-none rounded-pill bg-accent px-2 py-0.5 text-tiny font-bold text-ink"
       >{{ unread }} new</span>
@@ -70,6 +75,10 @@ export default {
 
     paused () {
       return this.app.queries.isFeedPaused(this.feed)
+    },
+
+    quietMonths () {
+      return this.app.queries.quietMonthsForFeed(this.identity, this.feed)
     },
 
     unread () {
