@@ -172,6 +172,13 @@
         @play="$emit('play', $event)"
       />
     </div>
+
+    <UndoToast
+      v-if="undone.length"
+      :message="`${undone.length} marked as read`"
+      @undo="undo"
+      @close="undone = []"
+    />
   </div>
 </template>
 
@@ -183,6 +190,7 @@ import NewBar from '../../components/new-bar/component.vue'
 import SearchBox from '../../components/search-box/component.vue'
 import Sheet from '../../components/sheet/component.vue'
 import Card from '../../components/card/component.vue'
+import UndoToast from '../../components/undo-toast/component.vue'
 import ListRow from '../../components/list-row/component.vue'
 
 export default {
@@ -192,7 +200,8 @@ export default {
     SearchBox,
     Sheet,
     Card,
-    ListRow
+    ListRow,
+    UndoToast
   },
 
   props: ['app', 'identity'],
@@ -207,7 +216,9 @@ export default {
       copiedUrl: false,
       menuOpen: false,
       fetching: false,
-      resolving: false
+      resolving: false,
+      // Entries the last Catch me up changed, for Undo.
+      undone: []
     }
   },
 
@@ -392,13 +403,13 @@ export default {
       this.app.commands.pauseFeedForIdentity(this.identity, this.existingFeed)
     },
 
-    // Oldest first, on a copy. `unreadEntries` is a computed, and its value is
-    // handed to whoever asks next: turning it round in place turned it round
-    // for them.
     catchUpOnFeed () {
-      this.unreadEntries.slice().reverse().forEach((entry) => {
-        this.app.commands.markEntryAsReadForIdentity(this.identity, entry)
-      })
+      this.undone = this.app.commands.markEntriesAsReadForIdentity(this.identity, this.existingEntries)
+    },
+
+    undo () {
+      this.app.commands.markStoryAsUnreadForIdentity(this.identity, this.undone)
+      this.undone = []
     },
 
     // Whatever arrives is shown rather than held behind the new-items bar. The

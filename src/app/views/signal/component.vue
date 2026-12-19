@@ -1,11 +1,29 @@
 <template>
   <div>
-    <h2
+    <div
       v-if="isHome"
-      class="px-4 pt-3 text-lg font-bold text-ink"
+      class="flex min-h-touch items-center justify-between px-4 pt-3"
     >
-      Unread
-    </h2>
+      <h2 class="text-lg font-bold text-ink">
+        Unread
+      </h2>
+      <button
+        v-if="app.queries.unreadEntriesForSignalLength(identity, signal)"
+        type="button"
+        aria-label="Mark all as read"
+        class="min-h-touch text-body font-semibold text-primary"
+        @click="markAllRead"
+      >
+        Mark all as read
+      </button>
+    </div>
+
+    <UndoToast
+      v-if="undone.length"
+      :message="`${undone.length} marked as read`"
+      @undo="undo"
+      @close="undone = []"
+    />
 
     <NewBar
       :app="app"
@@ -145,6 +163,7 @@ import NewBar from '../../components/new-bar/component.vue'
 import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
 import Button from '../../components/button/component.vue'
+import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
 import { RIVER_PAGE } from '../../../queries/index.js'
 
@@ -162,7 +181,8 @@ export default {
     EmptyState,
     FeedEntry,
     NewBar,
-    StoryCard
+    StoryCard,
+    UndoToast
   },
 
   props: ['app', 'identity'],
@@ -174,7 +194,9 @@ export default {
       limit: LIMIT,
       // Ids of the entries in each story. Found after the list is drawn.
       stories: [],
-      groupingStories: true
+      groupingStories: true,
+      // Entries the last Mark all as read changed, for Undo.
+      undone: []
     }
   },
 
@@ -331,6 +353,17 @@ export default {
       if (documentHeight - windowScrolled - windowHeight < DISTANCE_FROM_BOTTOM) {
         this.limit += LIMIT
       }
+    },
+
+    // Every entry the Unread count counts, muted and held-back ones too, or
+    // the count cannot reach 0.
+    markAllRead () {
+      this.undone = this.app.commands.markEntriesAsReadForIdentity(this.identity, this.entries)
+    },
+
+    undo () {
+      this.app.commands.markStoryAsUnreadForIdentity(this.identity, this.undone)
+      this.undone = []
     },
 
     dismissIntro () {

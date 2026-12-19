@@ -918,6 +918,14 @@ class Commands {
     this.queries.unreadEntries(entries).forEach((entry) => this.markEntryAsReadForIdentity(identity, entry))
   }
 
+  // Oldest first, so the log reads in the order a reader would have. Returns
+  // what it changed: Undo marks only those unread again.
+  markEntriesAsReadForIdentity (identity, entries) {
+    const changed = this.queries.unreadEntries(entries).slice().reverse()
+    changed.forEach((entry) => this.markEntryAsReadForIdentity(identity, entry))
+    return changed
+  }
+
   markStoryAsUnreadForIdentity (identity, entries) {
     entries.forEach((entry) => this.markEntryAsUnreadForIdentity(identity, entry))
   }
