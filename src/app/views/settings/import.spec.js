@@ -3,6 +3,7 @@ import { describe, test, expect, beforeEach } from 'vitest'
 import MultiEventStore from '../../../state/multi-event-store.js'
 import runners from '../../../state/runners.js'
 import Queries from '../../../queries/index.js'
+import AppBadge from '../../app-badge.js'
 import Commands from '../../../commands/index.js'
 import Settings from './component.vue'
 
@@ -25,7 +26,7 @@ describe('importing OPML in settings', () => {
     await state.clear()
     identity = { id: state.createDB(null, {}) }
     queries = new Queries({ state, fetch: () => Promise.reject(new Error('offline')) })
-    app = { queries, commands: new Commands({ state, queries, fetch: () => Promise.reject(new Error('offline')), scrollTo: () => {} }) }
+    app = { queries, commands: new Commands({ state, queries, fetch: () => Promise.reject(new Error('offline')), scrollTo: () => {} }), appBadge: new AppBadge({ invoke: null, storage: window.localStorage }) }
     app.commands.keychain = { getStrategy: () => Promise.resolve(null) }
   })
 
