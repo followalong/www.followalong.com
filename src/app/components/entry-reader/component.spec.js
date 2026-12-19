@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect, vi, beforeAll, afterAll } from 'vitest'
 import EntryReader from './component.vue'
 
 const reader = (props) => {
@@ -17,6 +17,11 @@ const reader = (props) => {
 }
 
 describe('EntryReader', () => {
+  // Unmount calls history.back(), which jsdom runs during the next test.
+  let back
+  beforeAll(() => { back = vi.spyOn(history, 'back').mockImplementation(() => {}) })
+  afterAll(() => back.mockRestore())
+
   test('stays shut until opened', () => {
     expect(reader({ open: false }).find('[data-sheet]').exists()).toBe(false)
   })
