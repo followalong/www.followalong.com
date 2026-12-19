@@ -11,6 +11,7 @@ import SORT_BY_NEED_TO_UPDATE from './sorters/sort-by-need-to-update.js'
 import sanitizeContent from './presenters/sanitize-content.js'
 import UnkeyableEntryError from './unkeyable-entry-error.js'
 import excerpt, { plainText } from './presenters/excerpt.js'
+import readingTime from './presenters/reading-time.js'
 import { sessionsIn, deaths } from './sessions.js'
 import { isVideoFeedUrl } from './channel-icon.js'
 import { PUBLIC_URL } from './public-url.js'
@@ -689,6 +690,10 @@ class Queries {
 
   excerptForEntry (entry) {
     return excerpt(this.rawContentForEntry(entry))
+  }
+
+  readingTimeForEntry (entry) {
+    return readingTime(this.rawContentForEntry(entry))
   }
 
   excerptFrom (html) {

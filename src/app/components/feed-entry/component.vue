@@ -41,6 +41,7 @@
           {{ app.queries.niceDateForEntry(entry) }}
         </span>
         <span v-if="kind"> · {{ kind }}</span>
+        <span v-if="readingTime"> · {{ readingTime }}</span>
       </template>
 
       <template
@@ -174,6 +175,14 @@ export default {
 
     kind () {
       return { video: 'Watch', audio: 'Listen' }[this.media] || ''
+    },
+
+    // A show description is not something to read; "min read" beside
+    // "Listen" would mislead.
+    readingTime () {
+      if (this.kind) return ''
+
+      return this.app.queries.readingTimeForEntry(this.entry)
     },
 
     readerMeta () {
