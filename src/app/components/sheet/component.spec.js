@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, test, expect, afterEach } from 'vitest'
-import Sheet from './component.vue'
+import Sheet, { instantSheets } from './component.vue'
 
 // Open sheets are counted across every sheet on the page, so one left mounted
 // by a test holds the page still for the next one.
@@ -25,6 +25,17 @@ afterEach(() => {
 })
 
 describe('Sheet', () => {
+  test('drops its fades while instantSheets is set, so j/k can swap readers', async () => {
+    const wrapper = sheet()
+    const css = () => wrapper.findAll('transition-stub').map((t) => t.attributes('css'))
+    expect(css()).toEqual(['true', 'true'])
+
+    instantSheets.value = true
+    await wrapper.vm.$nextTick()
+    expect(css()).toEqual(['false', 'false'])
+    instantSheets.value = false
+  })
+
   test('renders nothing while closed', () => {
     expect(sheet({ props: { open: false } }).find('[data-sheet]').exists()).toBe(false)
   })

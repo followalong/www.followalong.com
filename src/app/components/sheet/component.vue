@@ -5,6 +5,7 @@
  usual case nothing. -->
   <Transition
     appear
+    :css="!instant"
     enter-active-class="transition duration-200 ease-out"
     enter-from-class="opacity-0"
     leave-active-class="transition duration-150 ease-in"
@@ -18,6 +19,7 @@
     >
       <Transition
         appear
+        :css="!instant"
         enter-active-class="transition duration-200 ease-out"
         enter-from-class="translate-y-4 opacity-0"
         leave-active-class="transition duration-150 ease-in"
@@ -94,6 +96,11 @@
 </template>
 
 <script>
+import { ref } from 'vue'
+
+// Set while j/k swap one reader for the next, so the swap does not fade.
+export const instantSheets = ref(false)
+
 // Distance alone decides, with no velocity rule. Reading a clock would mean
 // mocking one in a spec, and a clock mocked after the component is mounted
 // stops its events arriving: vue-test-utils stamps every triggered event
@@ -120,6 +127,8 @@ export default {
   emits: ['close'],
   data: () => ({ opener: null, dragging: false, settling: false, from: 0, offset: 0, holding: false }),
   computed: {
+    instant: () => instantSheets.value,
+
     // Only while the sheet is being moved by hand. An inline transform that
     // outlived the drag would beat the leave transition's own translate and
     // the sheet would vanish instead of sliding out.

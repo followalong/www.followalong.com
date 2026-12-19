@@ -7,8 +7,8 @@ vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } })
 const FeedEntry = {
   props: ['entry'],
   emits: ['read'],
-  data: () => ({ saved: false }),
-  template: '<article><button data-title @click="$emit(\'read\')">{{ entry.id }}</button><button :aria-label="saved ? \'Unsave\' : \'Save\'" @click="saved = !saved"></button></article>'
+  data: () => ({ saved: false, reading: false }),
+  template: '<article><button data-title @click="reading = true; $emit(\'read\')">{{ entry.id }}</button><button :aria-label="saved ? \'Unsave\' : \'Save\'" @click="saved = !saved"></button><section v-if="reading" role="dialog" data-reader>{{ entry.id }}<button data-sheet-close @click="reading = false"></button></section></article>'
 }
 
 let wrapper
@@ -54,7 +54,67 @@ async function press (key, target = window, options = {}) {
   await wrapper.vm.$nextTick()
 }
 
-const selected = () => wrapper.findAll('[data-selected="true"]').map((w) => w.text())
+const selected = () => wrapper.findAll('[data-selected="true"] [data-title]').map((w) => w.text())
+const readers = () => [...document.querySelectorAll('[data-reader]')].map((r) => r.textContent)
+
+async function settle () {
+  await wrapper.vm.$nextTick()
+  await wrapper.vm.$nextTick()
+}
+
+test('j and k inside the reader open the next and previous entry, and Esc lands on the last one read', async () => {
+  render()
+  await press('j')
+  await press('o')
+  expect(readers()).toEqual(['1'])
+
+  await press('j')
+  await settle()
+  expect(readers()).toEqual(['2'])
+  expect(selected()).toEqual(['2'])
+
+  await press('k')
+  await settle()
+  expect(readers()).toEqual(['1'])
+  expect(selected()).toEqual(['1'])
+
+  document.querySelector('[data-reader] [data-sheet-close]').click()
+  await settle()
+  expect(readers()).toEqual([])
+  expect(selected()).toEqual(['1'])
+})
+
+test('j in the reader loads more past the end, and stays put on the very last entry', async () => {
+  render({ count: 30 })
+  const limit = wrapper.vm.limit
+  for (let i = 0; i < limit; i++) await press('j')
+  await press('o')
+
+  await press('j')
+  await settle()
+  expect(wrapper.vm.limit).toBeGreaterThan(limit)
+  expect(readers()).toEqual([`${limit + 1}`])
+
+  for (let i = limit + 1; i < 30; i++) { await press('j'); await settle() }
+  expect(readers()).toEqual(['30'])
+  await press('j')
+  await settle()
+  expect(readers()).toEqual(['30'])
+})
+
+test('j in an input or with another dialog open does not move the reader', async () => {
+  render()
+  await press('j')
+  await press('o')
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('j', input)
+  const dialog = document.body.appendChild(document.createElement('dialog'))
+  dialog.setAttribute('open', '')
+  await press('j')
+  await settle()
+  expect(readers()).toEqual(['1'])
+  expect(selected()).toEqual(['1'])
+})
 
 test('j selects the next entry and k the previous, and both stop at the ends', async () => {
   render()
@@ -83,13 +143,15 @@ test('o and Enter open the selected entry the way a click does', async () => {
 
   await press('j')
   await press('o')
+  document.querySelector('[data-reader] [data-sheet-close]').click()
+  await wrapper.vm.$nextTick()
   await press('Enter')
-  expect(click).toHaveBeenCalledTimes(2)
+  expect(click).toHaveBeenCalledTimes(3)
   expect(click.mock.calls[0][0].target.textContent).toBe('1')
 
   const focused = document.body.appendChild(document.createElement('button'))
   await press('Enter', focused)
-  expect(click).toHaveBeenCalledTimes(2)
+  expect(click).toHaveBeenCalledTimes(3)
 })
 
 test('j on the last loaded entry loads more without an error', async () => {
