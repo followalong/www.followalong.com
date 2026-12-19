@@ -382,6 +382,9 @@ export default {
         const star = this.selectedElement().querySelector('button[aria-label^="Save"], button[aria-label^="Unsave"]')
 
         if (star) star.click()
+      } else if (event.key === '/') {
+        event.preventDefault()
+        this.app.openSearch(document.querySelector('[data-search-opener]'))
       }
     },
 

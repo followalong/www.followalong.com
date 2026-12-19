@@ -35,6 +35,7 @@
 
         <button
           ref="searchButton"
+          data-search-opener
           type="button"
           aria-label="Open search"
           class="h-touch w-touch -mr-2 flex items-center justify-end text-chrome-icon"

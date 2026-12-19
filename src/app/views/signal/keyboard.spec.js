@@ -137,3 +137,20 @@ test('s saves the selected entry, s again unsaves it, and s in an input does not
   await press('s', input)
   expect(saved()).toBe(0)
 })
+
+test('/ opens search from the nav search button, but not in an input or with Cmd', async () => {
+  render()
+  const opener = document.body.appendChild(document.createElement('button'))
+  opener.setAttribute('data-search-opener', '')
+  wrapper.vm.app.openSearch = vi.fn()
+
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('/', input)
+  await press('/', window, { metaKey: true })
+  expect(wrapper.vm.app.openSearch).not.toHaveBeenCalled()
+
+  const event = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+  window.dispatchEvent(event)
+  expect(wrapper.vm.app.openSearch).toHaveBeenCalledWith(opener)
+  expect(event.defaultPrevented).toBe(true)
+})
