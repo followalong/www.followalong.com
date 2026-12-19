@@ -121,6 +121,16 @@ const json = (fetch, path, body) => send(fetch, path, {
   body: JSON.stringify(body)
 })
 
+// Adds one to a /go/ link's count. keepalive lets it finish as the page moves on; a miss is not worth an error.
+const countVisit = ({ fetch, name }) => Promise.resolve()
+  .then(() => fetch(`${HOSTED_URL}/v1/visits`, {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name })
+  }))
+  .catch(() => undefined)
+
 // Asks the service to mail a six digit code.
 const sendCode = ({ fetch, email }) => json(fetch, '/v1/signin/codes', { email }).then(() => undefined)
 
@@ -203,5 +213,5 @@ class HostedAdapter {
   }
 }
 
-export { HOSTED_URL, HOLDS_KEYS, TIMEOUT_MS, SAYS, holdsStorageKeys, sendCode, signIn, checkout, portal, account, deleteAccount, appleTransaction }
+export { HOSTED_URL, countVisit, HOLDS_KEYS, TIMEOUT_MS, SAYS, holdsStorageKeys, sendCode, signIn, checkout, portal, account, deleteAccount, appleTransaction }
 export default HostedAdapter

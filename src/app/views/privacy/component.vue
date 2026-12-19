@@ -57,7 +57,8 @@ const PARTS = [
     title: 'What we do not do',
     body: [
       'No tracking. No analytics. No ads. No third-party scripts.',
-      'We do not sell your data and we do not share it.'
+      'We do not sell your data and we do not share it.',
+      'A /go/ link in one of our posts adds one to a count for that link name. It stores nothing about you.'
     ]
   },
   {

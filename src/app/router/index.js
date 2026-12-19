@@ -11,6 +11,7 @@ import Marketplace from '../views/marketplace/component.vue'
 import Storage from '../views/storage/component.vue'
 import Terms from '../views/terms/component.vue'
 import Privacy from '../views/privacy/component.vue'
+import { countVisit } from '../../adapters/hosted.js'
 
 const routes = [
   {
@@ -68,6 +69,15 @@ const routes = [
     path: '/add-ons',
     component: Marketplace,
     props: true
+  },
+  {
+    // A tracked link from a post or ad: counts one click for the name, then Home.
+    path: '/go/:name',
+    redirect: (to) => {
+      countVisit({ fetch: window.fetch, name: to.params.name })
+
+      return '/'
+    }
   },
   {
     path: '/:feedUrl(.*)',
