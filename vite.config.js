@@ -184,6 +184,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./test-setup.js'],
+    // A busy CI host can need more than the 1000ms default to close workers.
+    teardownTimeout: 10000,
     // Worktrees live under .claude/worktrees and carry their own copies of
     // these specs, so running the suite here would also run whatever old code
     // another worktree sits on. Relative on purpose: a glob matching .claude
