@@ -7,7 +7,8 @@ vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } })
 const FeedEntry = {
   props: ['entry'],
   emits: ['read'],
-  template: '<article><button data-title @click="$emit(\'read\')">{{ entry.id }}</button></article>'
+  data: () => ({ saved: false }),
+  template: '<article><button data-title @click="$emit(\'read\')">{{ entry.id }}</button><button :aria-label="saved ? \'Unsave\' : \'Save\'" @click="saved = !saved"></button></article>'
 }
 
 let wrapper
@@ -115,4 +116,24 @@ test('keys do nothing in an input, with a modifier, in a dialog, or off Home', a
   render({ signal: 'saved' })
   await press('j')
   expect(selected()).toEqual([])
+})
+
+test('s saves the selected entry, s again unsaves it, and s in an input does nothing', async () => {
+  render()
+  const saved = () => wrapper.findAll('[aria-label="Unsave"]').length
+
+  await press('s')
+  expect(saved()).toBe(0)
+
+  await press('j')
+  await press('s')
+  expect(saved()).toBe(1)
+  expect(wrapper.find('[data-selected="true"] [aria-label="Unsave"]').exists()).toBe(true)
+
+  await press('s')
+  expect(saved()).toBe(0)
+
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('s', input)
+  expect(saved()).toBe(0)
 })

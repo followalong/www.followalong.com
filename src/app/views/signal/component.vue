@@ -378,6 +378,10 @@ export default {
         const opener = this.selectedElement().querySelector('button, a')
 
         if (opener) opener.click()
+      } else if (event.key === 's' && this.selectedElement()) {
+        const star = this.selectedElement().querySelector('button[aria-label^="Save"], button[aria-label^="Unsave"]')
+
+        if (star) star.click()
       }
     },
 
