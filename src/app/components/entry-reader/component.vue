@@ -6,12 +6,38 @@
     wrap
     @close="$emit('close')"
   >
-    <p class="text-meta text-ink-muted -mt-1 mb-3">
-      {{ meta }}
-    </p>
+    <div class="flex items-center gap-2 -mt-1 mb-3">
+      <p
+        data-reader-meta
+        class="text-meta text-ink-muted flex-1"
+      >
+        {{ meta }}
+      </p>
+      <button
+        data-reader-smaller
+        type="button"
+        aria-label="Smaller text"
+        class="rounded-lg px-2 py-1 text-meta font-semibold border border-hairline-outline text-ink-body disabled:opacity-40"
+        :disabled="size === 0"
+        @click="setSize(size - 1)"
+      >
+        A−
+      </button>
+      <button
+        data-reader-larger
+        type="button"
+        aria-label="Larger text"
+        class="rounded-lg px-2 py-1 text-meta font-semibold border border-hairline-outline text-ink-body disabled:opacity-40"
+        :disabled="size === 2"
+        @click="setSize(size + 1)"
+      >
+        A+
+      </button>
+    </div>
 
     <div
       class="prose"
+      :class="sizeClass"
       :aria-label="`Content for ${entryId}`"
       v-html="content"
     />
@@ -65,6 +91,14 @@
 import Sheet from '../sheet/component.vue'
 import Button from '../button/component.vue'
 
+const SIZE_KEY = 'follow-along-text-size'
+const SIZE_CLASSES = ['text-[15px]', '', 'text-[20px]']
+const savedSize = () => {
+  const size = typeof localStorage === 'undefined' ? null : localStorage.getItem(SIZE_KEY)
+
+  return ['0', '1', '2'].includes(size) ? Number(size) : 1
+}
+
 export default {
   components: { Sheet, Button },
   props: {
@@ -80,9 +114,13 @@ export default {
   },
   emits: ['close', 'done', 'skip'],
   data () {
-    return { copied: false, pushed: false }
+    return { copied: false, pushed: false, size: savedSize() }
   },
   computed: {
+    sizeClass () {
+      return SIZE_CLASSES[this.size]
+    },
+
     entry () {
       if (!this.savable || !this.app || !this.identity) return null
 
@@ -117,6 +155,10 @@ export default {
     }
   },
   methods: {
+    setSize (size) {
+      this.size = size
+      if (typeof localStorage !== 'undefined') localStorage.setItem(SIZE_KEY, String(size))
+    },
     share () {
       return this.app.shareLink(this.title, this.link, { copy: this.app.copyToClipboard }).then((result) => {
         this.copied = result === 'copied'

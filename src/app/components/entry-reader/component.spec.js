@@ -1,5 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { describe, test, expect, vi, beforeAll, afterAll } from 'vitest'
+import { describe, test, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 import EntryReader from './component.vue'
 
 const reader = (props) => {
@@ -102,5 +102,40 @@ describe('EntryReader', () => {
     expect(back).toHaveBeenCalledTimes(1)
     back.mockRestore()
     wrapper.unmount()
+  })
+
+  describe('text size', () => {
+    const body = (w) => w.get('[aria-label="Content for 6363"]')
+
+    beforeEach(() => localStorage.clear())
+
+    test('A+ and A- step the body size and stop at Large and Small', async () => {
+      const wrapper = reader()
+
+      expect(body(wrapper).classes()).not.toContain('text-[20px]')
+      await wrapper.get('[data-reader-larger]').trigger('click')
+      expect(body(wrapper).classes()).toContain('text-[20px]')
+      expect(wrapper.get('[data-reader-larger]').attributes('disabled')).toBeDefined()
+
+      await wrapper.get('[data-reader-smaller]').trigger('click')
+      await wrapper.get('[data-reader-smaller]').trigger('click')
+      expect(body(wrapper).classes()).toContain('text-[15px]')
+      expect(wrapper.get('[data-reader-smaller]').attributes('disabled')).toBeDefined()
+    })
+
+    test('keeps the size after a reload', async () => {
+      await reader().get('[data-reader-larger]').trigger('click')
+
+      expect(body(reader()).classes()).toContain('text-[20px]')
+    })
+
+    test('leaves the meta line its size', async () => {
+      const wrapper = reader()
+
+      await wrapper.get('[data-reader-larger]').trigger('click')
+
+      expect(wrapper.get('[data-reader-meta]').classes()).toContain('text-meta')
+      expect(wrapper.get('[data-reader-meta]').classes()).not.toContain('text-[20px]')
+    })
   })
 })
