@@ -43,6 +43,21 @@
     <EmptyState v-else-if="!feeds.length">
       No feeds match “{{ filter }}”.
     </EmptyState>
+
+    <Card v-if="showBookmarklet">
+      <h2 class="font-semibold">
+        Follow from any page
+      </h2>
+      <p class="mt-1">
+        Drag this to your bookmarks bar. Click it on any site to follow it.
+      </p>
+      <a
+        :href="bookmarkletHref"
+        target="_blank"
+        class="mt-2 inline-flex min-h-touch items-center font-semibold text-primary underline"
+        @click.prevent
+      >Follow on FollowAlong</a>
+    </Card>
   </PageBody>
 </template>
 
@@ -53,6 +68,7 @@ import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
 import SearchBox from '../../components/search-box/component.vue'
 import Button from '../../components/button/component.vue'
+import { bookmarkletHref, showBookmarklet } from '../../bookmarklet.js'
 
 export default {
   components: {
@@ -66,7 +82,11 @@ export default {
 
   props: ['app', 'identity'],
 
-  data: () => ({ filter: '' }),
+  data: () => ({
+    filter: '',
+    bookmarkletHref: bookmarkletHref('https://www.followalong.com'),
+    showBookmarklet: showBookmarklet(window)
+  }),
 
   computed: {
     // Alphabetical, which is the only order somebody can predict in a list of
