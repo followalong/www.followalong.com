@@ -19,6 +19,13 @@
     </div>
 
     <UndoToast
+      v-if="swiped"
+      :message="swiped.wasRead ? 'Marked as unread' : 'Marked as read'"
+      @undo="undoSwipe"
+      @close="swiped = null"
+    />
+
+    <UndoToast
       v-if="undone.length"
       :message="`${undone.length} marked as read`"
       @undo="undo"
@@ -120,13 +127,24 @@
           :identity="identity"
           :entries="item"
         />
-        <FeedEntry
+        <div
           v-else
-          :app="app"
-          :identity="identity"
-          :entry="item[0]"
-          @play="$emit('play', $event)"
-        />
+          data-swipe-row
+          class="touch-pan-y"
+          :class="swipe.id === item[0].id ? '' : 'transition-transform'"
+          :style="swipe.id === item[0].id && swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : null"
+          @touchstart="swipeStart(item[0], $event)"
+          @touchmove="swipeMove"
+          @touchend="swipeEnd($event)"
+          @click.capture="swipeClick"
+        >
+          <FeedEntry
+            :app="app"
+            :identity="identity"
+            :entry="item[0]"
+            @play="$emit('play', $event)"
+          />
+        </div>
       </div>
     </div>
 
@@ -194,6 +212,10 @@ import openPage from '../../open-page.js'
 import { RIVER_PAGE } from '../../../queries/index.js'
 
 const DISTANCE_FROM_BOTTOM = 500
+
+// px before a drag picks an axis; share of row width a swipe must pass.
+const SWIPE_LOCK = 10
+const SWIPE_THRESHOLD = 0.3
 // Shared with the data layer, which reads it to decide whether a sweep may
 // show what it brought.
 const LIMIT = RIVER_PAGE
@@ -238,6 +260,9 @@ export default {
       groupingStories: true,
       // Entries the last Mark all as read changed, for Undo.
       undone: [],
+      // The entry a swipe toggled and whether it was read before, for Undo.
+      swiped: null,
+      swipe: {},
       // The entry j and k move to, by its place in shownItems.
       selected: -1
     }
@@ -462,6 +487,56 @@ export default {
     undo () {
       this.app.commands.markStoryAsUnreadForIdentity(this.identity, this.undone)
       this.undone = []
+    },
+
+    // Touch only, so mouse drags on the desktop do nothing.
+    swipeStart (entry, event) {
+      const { clientX, clientY } = event.touches[0]
+      this.swipe = { id: entry.id, entry, x: clientX, y: clientY, dx: 0, axis: null, width: event.currentTarget.offsetWidth }
+    },
+
+    swipeMove (event) {
+      if (!this.swipe.id) return
+
+      const dx = event.touches[0].clientX - this.swipe.x
+      const dy = event.touches[0].clientY - this.swipe.y
+
+      if (!this.swipe.axis && Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE_LOCK) {
+        this.swipe.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      }
+
+      if (this.swipe.axis === 'x') this.swipe.dx = dx
+    },
+
+    swipeEnd () {
+      const { entry, axis, dx, width } = this.swipe
+
+      this.swipe = { suppressClick: axis === 'x' }
+      if (axis !== 'x' || Math.abs(dx) < width * SWIPE_THRESHOLD) return
+
+      const wasRead = !!this.app.queries.isEntryRead(entry)
+
+      if (wasRead) this.app.commands.markEntryAsUnreadForIdentity(this.identity, entry)
+      else this.app.commands.markEntryAsReadForIdentity(this.identity, entry)
+
+      this.swiped = { entry, wasRead }
+    },
+
+    swipeClick (event) {
+      if (!this.swipe.suppressClick) return
+
+      event.stopPropagation()
+      event.preventDefault()
+      this.swipe = {}
+    },
+
+    undoSwipe () {
+      const { entry, wasRead } = this.swiped
+
+      if (wasRead) this.app.commands.markEntryAsReadForIdentity(this.identity, entry)
+      else this.app.commands.markEntryAsUnreadForIdentity(this.identity, entry)
+
+      this.swiped = null
     },
 
     dismissIntro () {
