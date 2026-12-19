@@ -4,6 +4,8 @@ import Signal from './component.vue'
 
 vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } }))
 
+const leaked = []
+
 function render (signal = 'home') {
   const entries = [{ id: 1 }, { id: 2 }]
   const changed = [{ id: 2 }]
@@ -54,4 +56,19 @@ test('Home marks every entry in the signal read, and Undo marks back only what c
 test('only Home shows the action', () => {
   const { wrapper } = render('saved')
   expect(wrapper.find('button[aria-label="Mark all as read"]').exists()).toBe(false)
+})
+
+test('a test leaves no Home keydown listener on window for the next one', () => {
+  const add = vi.spyOn(window, 'addEventListener')
+  const remove = vi.spyOn(window, 'removeEventListener')
+  render()
+  const handler = add.mock.calls.find(([type]) => type === 'keydown')[1]
+  leaked.push({ handler, remove, add })
+})
+
+test('the Home view from the earlier test removed its keydown listener', () => {
+  const { handler, remove, add } = leaked.pop()
+  expect(remove.mock.calls.some(([type, fn]) => type === 'keydown' && fn === handler)).toBe(true)
+  add.mockRestore()
+  remove.mockRestore()
 })
