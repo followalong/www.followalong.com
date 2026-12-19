@@ -47,7 +47,7 @@ const PARTS = [
     body: [
       'Open search from the top bar and paste a feed link. The feed opens, and Follow adds it.',
       'A feed link is not the site\'s address. It often ends in /feed, /rss or .xml, and most sites link to it in the footer or under an RSS icon.',
-      'YouTube: a channel\'s feed is youtube.com/feeds/videos.xml?channel_id= followed by the channel ID. Podcasts: the show\'s page usually offers an RSS link.'
+      'YouTube: paste any channel, video or playlist link. FollowAlong finds the channel\'s feed. Podcasts: the show\'s page usually offers an RSS link.'
     ]
   },
   {
