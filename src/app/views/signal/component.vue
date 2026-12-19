@@ -120,6 +120,7 @@
         :key="`entry-${item[0].id}`"
         :data-selected="index === selected"
         :class="index === selected ? 'outline outline-2 -outline-offset-2 outline-primary' : ''"
+        @click="selected = index"
       >
         <StoryCard
           v-if="item.length > 1"

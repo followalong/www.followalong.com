@@ -80,7 +80,7 @@ export default {
   },
   emits: ['close', 'done', 'skip'],
   data () {
-    return { copied: false }
+    return { copied: false, pushed: false }
   },
   computed: {
     entry () {
@@ -93,12 +93,46 @@ export default {
       return this.app.queries.isEntrySaved(this.entry)
     }
   },
+  // Back on a phone or browser means "close the reader", not "leave Home".
+  // The entry copies the router's state so the router sees the same page.
+  watch: {
+    open: {
+      immediate: true,
+      handler (value) {
+        if (value && !this.pushed) {
+          history.pushState({ ...history.state }, '')
+          window.addEventListener('popstate', this.onBack)
+          this.pushed = true
+        } else if (!value && this.pushed) {
+          this.release()
+          history.back()
+        }
+      }
+    }
+  },
+  unmounted () {
+    if (this.pushed) {
+      this.release()
+      history.back()
+    }
+  },
   methods: {
     share () {
       return this.app.shareLink(this.title, this.link, { copy: this.app.copyToClipboard }).then((result) => {
         this.copied = result === 'copied'
       })
     },
+
+    onBack () {
+      this.release()
+      this.$emit('close')
+    },
+
+    release () {
+      window.removeEventListener('popstate', this.onBack)
+      this.pushed = false
+    },
+
     toggleSave () {
       if (this.saved) {
         this.app.commands.unsaveEntryForIdentity(this.identity, this.entry)

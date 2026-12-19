@@ -83,7 +83,10 @@ const routes = [
 
 const router = createRouter({
   history: typeof window !== 'undefined' ? createWebHistory() : createMemoryHistory(),
-  scrollBehavior () {
+  // Back within one page only closes an overlay, such as the reader.
+  scrollBehavior (to, from, savedPosition) {
+    if (savedPosition && to.fullPath === from.fullPath) return false
+
     return { top: 0, behavior: 'smooth' }
   },
   routes

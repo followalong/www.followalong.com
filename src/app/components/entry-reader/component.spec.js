@@ -75,4 +75,27 @@ describe('EntryReader', () => {
   test('drops Share when the entry has no link', () => {
     expect(reader({ app: { shareLink: vi.fn() } }).find('[data-reader-share]').exists()).toBe(false)
   })
+
+  test('Back closes the reader and leaves the page where it was', async () => {
+    const before = history.length
+    const wrapper = reader({ open: false })
+    await wrapper.setProps({ open: true })
+    expect(history.length).toBe(before + 1)
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test('closing another way takes back its history entry', async () => {
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    const wrapper = reader({ open: false })
+    await wrapper.setProps({ open: true })
+    await wrapper.setProps({ open: false })
+
+    expect(back).toHaveBeenCalledTimes(1)
+    back.mockRestore()
+    wrapper.unmount()
+  })
 })

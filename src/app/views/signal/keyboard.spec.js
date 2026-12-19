@@ -258,3 +258,18 @@ test('r refreshes the way pull-to-refresh does, but not in an input or with Cmd 
   expect(fetch).toHaveBeenLastCalledWith(wrapper.vm.identity)
   vi.useRealTimers()
 })
+
+test('opening the 20th entry selects it, keeps the list, and j goes on from it', async () => {
+  render({ count: 30 })
+  wrapper.vm.limit = 30
+  await wrapper.vm.$nextTick()
+  const ids = () => wrapper.findAll('[data-title]').map((w) => w.text())
+  const order = ids()
+
+  await wrapper.findAll('[data-title]')[19].trigger('click')
+  expect(selected()).toEqual(['20'])
+  expect(ids()).toEqual(order)
+
+  await press('j')
+  expect(selected()).toEqual(['21'])
+})
