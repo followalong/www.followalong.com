@@ -208,6 +208,7 @@ const SHORTCUTS = [
   [['s'], 'Save entry'],
   [['m'], 'Mark entry read or unread'],
   [['/'], 'Search'],
+  [['r'], 'Refresh'],
   [['?'], 'Show these shortcuts']
 ]
 

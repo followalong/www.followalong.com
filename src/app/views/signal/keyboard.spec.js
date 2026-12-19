@@ -191,7 +191,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', '/', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', '/', 'r', '?'])
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()
