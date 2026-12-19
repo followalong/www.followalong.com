@@ -192,7 +192,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', '/', 'r', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', '?'])
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()
@@ -272,4 +272,26 @@ test('opening the 20th entry selects it, keeps the list, and j goes on from it',
 
   await press('j')
   expect(selected()).toEqual(['21'])
+})
+
+test('Shift+A marks all read with Undo, but not as a lowercase a, in an input or with nothing unread', async () => {
+  render()
+  const app = wrapper.props('app')
+  let unread = 3
+  app.queries.unreadEntriesForSignalLength = () => unread
+  app.commands.markEntriesAsReadForIdentity = vi.fn((_, entries) => { unread = 0; return entries })
+  const undo = () => document.body.textContent.includes('3 marked as read')
+
+  await press('a')
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('A', input, { shiftKey: true })
+  expect(app.commands.markEntriesAsReadForIdentity).not.toHaveBeenCalled()
+
+  await press('A', window, { shiftKey: true })
+  expect(app.commands.markEntriesAsReadForIdentity).toHaveBeenCalledWith(wrapper.props('identity'), wrapper.vm.entries)
+  expect(undo()).toBe(true)
+
+  await press('A', window, { shiftKey: true })
+  expect(app.commands.markEntriesAsReadForIdentity).toHaveBeenCalledTimes(1)
+  expect(undo()).toBe(true)
 })
