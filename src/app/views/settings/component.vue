@@ -942,7 +942,11 @@ export default {
 
       if (!file) return
 
-      return file.text().then((text) => { this.opml = text })
+      return file.text().then((text) => {
+        this.opml = text
+        this.importOpml()
+        e.target.value = ''
+      })
     },
 
     exportFeeds () {
