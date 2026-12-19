@@ -23,6 +23,8 @@ jobs:
   testflight:
     needs: specs
     uses: dallasread/releases/.github/workflows/testflight.yml@main
+    with:
+      what_to_test: true
     secrets:
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
