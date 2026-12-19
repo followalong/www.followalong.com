@@ -15,4 +15,29 @@ const feedsFromOpml = (text) => {
   return feeds
 }
 
+const escape = (value) => `${value}`
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;')
+
+// [{ url, title, link }] as OPML 2.0, flat: this app has no folders to keep.
+export const toOpml = (feeds) => {
+  const outlines = feeds.map(({ url, title, link }) => {
+    const site = link ? ` htmlUrl="${escape(link)}"` : ''
+
+    return `    <outline type="rss" text="${escape(title)}" title="${escape(title)}" xmlUrl="${escape(url)}"${site}/>`
+  })
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>FollowAlong feeds</title></head>
+  <body>
+${outlines.join('\n')}
+  </body>
+</opml>
+`
+}
+
 export default feedsFromOpml

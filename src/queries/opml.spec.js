@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import feedsFromOpml from './opml.js'
+import feedsFromOpml, { toOpml } from './opml.js'
 
 const wrap = (body) => `<?xml version="1.0"?><opml version="2.0"><body>${body}</body></opml>`
 
@@ -42,5 +42,25 @@ describe('feedsFromOpml', () => {
     expect(() => feedsFromOpml('just some notes')).toThrow(refused)
     expect(() => feedsFromOpml('')).toThrow(refused)
     expect(() => feedsFromOpml(wrap('<outline text="A folder"/>'))).toThrow(refused)
+  })
+})
+
+describe('toOpml', () => {
+  const feeds = [
+    { url: 'https://a.example/1.xml?a=1&b=2', title: 'Tom & Jerry <say> "hi" \'there\'', link: 'https://a.example/?x=1&y=2' },
+    { url: 'https://a.example/2.xml', title: 'No site' }
+  ]
+
+  test('round-trips through feedsFromOpml', () => {
+    expect(feedsFromOpml(toOpml(feeds))).toEqual(feeds.map(({ url, title }) => ({ url, title })))
+  })
+
+  test('gives htmlUrl only to a feed with a site', () => {
+    const doc = new DOMParser().parseFromString(toOpml(feeds), 'text/xml')
+    const outlines = Array.from(doc.querySelectorAll('outline'))
+
+    expect(outlines.map((o) => o.getAttribute('htmlUrl'))).toEqual(['https://a.example/?x=1&y=2', null])
+    expect(outlines.every((o) => o.getAttribute('type') === 'rss')).toBe(true)
+    expect(doc.querySelector('opml').getAttribute('version')).toBe('2.0')
   })
 })

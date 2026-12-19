@@ -121,6 +121,14 @@
         @click="importOpen = true"
       />
       <ListRow
+        title="Export feeds"
+        :meta="exportMeta"
+        :warn="!!exportError"
+        :action="feedCount > 0"
+        aria-label="Export feeds"
+        @click="exportFeeds"
+      />
+      <ListRow
         title="Roll up this identity"
         meta="fold the log into what it says now"
         action
@@ -557,6 +565,7 @@ import BackupCard from '../../components/backup-card/component.vue'
 import AccountPanel from '../../components/account-panel/component.vue'
 import AnotherDevice from '../../components/another-device/component.vue'
 import kept from '../../components/another-device/kept.js'
+import { toOpml } from '../../../queries/opml.js'
 
 const CHANGELOG_PATH = '/https://changelog.followalong.com/feed.xml'
 
@@ -616,6 +625,7 @@ export default {
     pasted: '',
     importOpen: false,
     importError: '',
+    exportError: '',
     importReport: '',
     opml: '',
     encryptionOpen: false,
@@ -670,6 +680,16 @@ export default {
         : others === 1 ? 'Your other identity stays.' : `Your ${others} other identities stay.`
 
       return `${here} ${FORGOTTEN[this.kept]}`
+    },
+
+    feedCount () {
+      return this.app.queries.feedsForIdentity(this.identity).length
+    },
+
+    exportMeta () {
+      if (this.exportError) return this.exportError
+
+      return this.feedCount ? 'an OPML file for another reader' : 'No feeds to export yet'
     },
 
     contents () {
@@ -922,6 +942,22 @@ export default {
       if (!file) return
 
       return file.text().then((text) => { this.opml = text })
+    },
+
+    exportFeeds () {
+      const queries = this.app.queries
+      const feeds = queries.feedsForIdentity(this.identity).map((feed) => ({
+        url: queries.urlForFeed(feed),
+        title: queries.titleForFeed(feed),
+        link: queries.linkForFeed(feed)
+      }))
+
+      if (!feeds.length) return
+
+      this.exportError = ''
+
+      return this.app.saveFile('followalong-feeds.opml', toOpml(feeds), 'Try again from a browser.')
+        .catch((e) => { this.exportError = e.message })
     },
 
     importOpml () {

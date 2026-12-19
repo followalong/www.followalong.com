@@ -608,6 +608,10 @@ class Queries {
       hrefOf(getAttr(entry, 'link'))
   }
 
+  linkForFeed (feed) {
+    return hrefOf(getAttr(feed, 'link'))
+  }
+
   titleForFeed (feed) {
     return textOf(getAttr(feed, 'title')) ||
       this.urlForFeed(feed) ||

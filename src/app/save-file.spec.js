@@ -73,6 +73,12 @@ describe('saveFile', () => {
     await expect(saveFile('a.followalong', 'text')).rejects.toThrow('This device could not share the file. Use Copy this identity instead.')
   })
 
+  test('names the caller\'s fallback in its error', async () => {
+    browser({ tauri: iphone() })
+
+    await expect(saveFile('a.opml', 'text', 'Try again from a browser.')).rejects.toThrow(/^This app cannot save a file on this device\. Try again from a browser\.$/)
+  })
+
   test('says so in an iPhone app that cannot share a file, where a download does nothing', async () => {
     const clicked = browser({ tauri: iphone() })
 

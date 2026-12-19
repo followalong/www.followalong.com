@@ -14,7 +14,7 @@ const shares = (file) => {
   return !!(handheld && navigator.canShare && navigator.canShare({ files: [file] }))
 }
 
-const CANNOT = 'This app cannot save a file on this device. Use Copy this identity instead.'
+const CANNOT = 'This app cannot save a file on this device.'
 
 // The native build without the StoreKit plugin, which only the iPhone app has.
 const macApp = () => !!(window.__TAURI__ && !window.__TAURI__.storekit)
@@ -31,10 +31,13 @@ const download = (file) => {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 
-export default (name, text) => {
+// fallback: what the reader can do instead, added to an error.
+export default (name, text, fallback = 'Use Copy this identity instead.') => {
+  const failed = (message) => new Error(fallback ? `${message} ${fallback}` : message)
+
   if (macApp()) {
     return window.__TAURI__.core.invoke('save_file', { name, text }).then((saved) => !!saved, () => {
-      throw new Error(CANNOT)
+      throw failed(CANNOT)
     })
   }
 
@@ -44,12 +47,12 @@ export default (name, text) => {
     return navigator.share({ files: [file] }).then(() => true, (e) => {
       if (e && e.name === 'AbortError') return false
 
-      throw new Error('This device could not share the file. Use Copy this identity instead.')
+      throw failed('This device could not share the file.')
     })
   }
 
   if (window.__TAURI__) {
-    return Promise.reject(new Error(CANNOT))
+    return Promise.reject(failed(CANNOT))
   }
 
   download(file)
