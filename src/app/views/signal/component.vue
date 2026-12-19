@@ -108,9 +108,11 @@
       v-else-if="shownItems.length"
       class="flex flex-col gap-0"
     >
-      <template
-        v-for="item in shownItems"
+      <div
+        v-for="(item, index) in shownItems"
         :key="`entry-${item[0].id}`"
+        :data-selected="index === selected"
+        :class="index === selected ? 'outline outline-2 -outline-offset-2 outline-primary' : ''"
       >
         <StoryCard
           v-if="item.length > 1"
@@ -125,7 +127,7 @@
           :entry="item[0]"
           @play="$emit('play', $event)"
         />
-      </template>
+      </div>
     </div>
 
     <EmptyState v-else-if="$route.params.signal === 'saved'">
@@ -196,7 +198,9 @@ export default {
       stories: [],
       groupingStories: true,
       // Entries the last Mark all as read changed, for Undo.
-      undone: []
+      undone: [],
+      // The entry j and k move to, by its place in shownItems.
+      selected: -1
     }
   },
 
@@ -285,6 +289,7 @@ export default {
     // A different list, read from its own beginning.
     listKey () {
       this.limit = LIMIT
+      this.selected = -1
       this.app.commands.showNewEntries(this.identity)
       this.app.commands.scrollToTop()
     },
@@ -300,6 +305,7 @@ export default {
     this.app.commands.showNewEntries(this.identity)
     window.addEventListener('scroll', this.infiniteScroll)
     window.addEventListener('resize', this.infiniteScroll)
+    window.addEventListener('keydown', this.readByKey)
     // A frame later, because growing the list inside the observer's own
     // callback is reported as a loop error.
     this.sizeObserver = new ResizeObserver(() => requestAnimationFrame(this.infiniteScroll))
@@ -310,6 +316,7 @@ export default {
   unmounted () {
     window.removeEventListener('scroll', this.infiniteScroll)
     window.removeEventListener('resize', this.infiniteScroll)
+    window.removeEventListener('keydown', this.readByKey)
     this.sizeObserver.disconnect()
     this.endPullToRefresh()
     clearTimeout(this.finding)
@@ -353,6 +360,29 @@ export default {
       if (documentHeight - windowScrolled - windowHeight < DISTANCE_FROM_BOTTOM) {
         this.limit += LIMIT
       }
+    },
+
+    readByKey (event) {
+      if (!this.isHome || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (document.querySelector('dialog[open], [role="dialog"]')) return
+
+      if (event.key === 'j' || event.key === 'k') {
+        const next = this.selected + (event.key === 'j' ? 1 : -1)
+
+        if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
+        this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
+        this.$nextTick(() => this.selectedElement().scrollIntoView({ block: 'nearest' }))
+      } else if ((event.key === 'o' || (event.key === 'Enter' && !event.target.closest?.('button, a'))) && this.selectedElement()) {
+        event.preventDefault()
+        const opener = this.selectedElement().querySelector('button, a')
+
+        if (opener) opener.click()
+      }
+    },
+
+    selectedElement () {
+      return this.$el.querySelector('[data-selected="true"]')
     },
 
     // Every entry the Unread count counts, muted and held-back ones too, or

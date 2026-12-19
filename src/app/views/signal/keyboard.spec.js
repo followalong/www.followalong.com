@@ -1,0 +1,118 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, expect, test, vi } from 'vitest'
+import Signal from './component.vue'
+
+vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } }))
+
+const FeedEntry = {
+  props: ['entry'],
+  emits: ['read'],
+  template: '<article><button data-title @click="$emit(\'read\')">{{ entry.id }}</button></article>'
+}
+
+let wrapper
+
+afterEach(() => {
+  if (wrapper) wrapper.unmount()
+  document.body.innerHTML = ''
+})
+
+function render ({ signal = 'home', count = 3 } = {}) {
+  const entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 }))
+  const app = {
+    commands: { showNewEntries () {}, scrollToTop () {} },
+    queries: {
+      signalForIdentity: () => ({}),
+      entriesForSignal: () => entries,
+      unreadEntriesForSignalLength: () => 0,
+      filterNonNewEntries: (_, e) => e,
+      filterMutedEntries: (_, e) => e,
+      filterNewEntries: () => [],
+      storyAddonForIdentity: () => null,
+      hintIsShown: () => false,
+      feedsForIdentity: () => [{}],
+      signalHasCards: () => false,
+      cardsForIdentityForSignal: () => []
+    }
+  }
+  Element.prototype.scrollIntoView = vi.fn()
+  wrapper = mount(Signal, {
+    attachTo: document.body,
+    props: { app, identity: {} },
+    global: {
+      stubs: { FeedEntry, StoryCard: true, 'router-link': true },
+      mocks: { $route: { params: { signal } } }
+    }
+  })
+  return wrapper
+}
+
+async function press (key, target = window, options = {}) {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...options }))
+  await wrapper.vm.$nextTick()
+}
+
+const selected = () => wrapper.findAll('[data-selected="true"]').map((w) => w.text())
+
+test('j selects the next entry and k the previous, and both stop at the ends', async () => {
+  render()
+  expect(selected()).toEqual([])
+
+  await press('j')
+  expect(selected()).toEqual(['1'])
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+
+  await press('k')
+  expect(selected()).toEqual(['1'])
+
+  await press('j')
+  await press('j')
+  await press('j')
+  expect(selected()).toEqual(['3'])
+})
+
+test('o and Enter open the selected entry the way a click does', async () => {
+  render()
+  const click = vi.fn()
+  wrapper.element.addEventListener('click', click)
+
+  await press('o')
+  expect(click).not.toHaveBeenCalled()
+
+  await press('j')
+  await press('o')
+  await press('Enter')
+  expect(click).toHaveBeenCalledTimes(2)
+  expect(click.mock.calls[0][0].target.textContent).toBe('1')
+
+  const focused = document.body.appendChild(document.createElement('button'))
+  await press('Enter', focused)
+  expect(click).toHaveBeenCalledTimes(2)
+})
+
+test('j on the last loaded entry loads more without an error', async () => {
+  render({ count: 30 })
+  const limit = wrapper.vm.limit
+  for (let i = 0; i < limit; i++) await press('j')
+
+  expect(selected()).toEqual([`${limit}`])
+  await press('j')
+  expect(wrapper.vm.limit).toBeGreaterThan(limit)
+  expect(selected()).toEqual([`${limit + 1}`])
+})
+
+test('keys do nothing in an input, with a modifier, in a dialog, or off Home', async () => {
+  render()
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('j', input)
+  await press('j', window, { metaKey: true })
+  const dialog = document.body.appendChild(document.createElement('dialog'))
+  dialog.setAttribute('open', '')
+  await press('j')
+  expect(selected()).toEqual([])
+  wrapper.unmount()
+
+  render({ signal: 'saved' })
+  await press('j')
+  expect(selected()).toEqual([])
+})
