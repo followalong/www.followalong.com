@@ -140,6 +140,22 @@ test('j selects the next entry and k the previous, and both stop at the ends', a
   expect(selected()).toEqual(['3'])
 })
 
+test('g selects the first entry, but not when typed in the search input', async () => {
+  render({ count: 6 })
+  for (let i = 0; i < 6; i++) await press('j')
+  expect(selected()).toEqual(['6'])
+
+  const input = document.body.appendChild(document.createElement('input'))
+  input.type = 'search'
+  await press('g', input)
+  expect(selected()).toEqual(['6'])
+
+  Element.prototype.scrollIntoView.mockClear()
+  await press('g')
+  expect(selected()).toEqual(['1'])
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+})
+
 test('o and Enter open the selected entry the way a click does', async () => {
   render()
   const click = vi.fn()
@@ -262,7 +278,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'g', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', '?'])
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()

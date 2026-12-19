@@ -235,6 +235,7 @@ const GROUP_AFTER_MS = 100
 const SHORTCUTS = [
   [['j'], 'Next entry (also in the reader)'],
   [['k'], 'Previous entry (also in the reader)'],
+  [['g'], 'Go to the first entry'],
   [['o', 'Enter'], 'Open entry'],
   [['v'], 'Open original'],
   [['s'], 'Save entry'],
@@ -504,9 +505,9 @@ export default {
 
       if (dialog && !(reading && (event.key === 'j' || event.key === 'k'))) return
 
-      if (event.key === 'j' || event.key === 'k') {
+      if (event.key === 'j' || event.key === 'k' || event.key === 'g') {
         const was = this.selected
-        const next = was + (event.key === 'j' ? 1 : -1)
+        const next = event.key === 'g' ? 0 : was + (event.key === 'j' ? 1 : -1)
 
         if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
         this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
