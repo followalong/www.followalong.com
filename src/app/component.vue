@@ -196,6 +196,7 @@ import { decodeHandoff, encodeHandoff } from '../queries/handoff.js'
 import links, { holdLinks, releaseLinks } from '../queries/links.js'
 import openPage from './open-page.js'
 import saveFile from './save-file.js'
+import shareLink from './share-link.js'
 import Commands from '../commands/index.js'
 import MultiEventStore from '../state/multi-event-store.js'
 import VERSION from '../state/version.js'
@@ -313,6 +314,11 @@ export default {
     saveFile: {
       type: Function,
       default: saveFile
+    },
+    // (title, url, { copy }) => a promise of 'shared', 'cancelled' or 'copied'.
+    shareLink: {
+      type: Function,
+      default: shareLink
     },
     // The App Store, where the iOS build's StoreKit plugin puts it. Its
     // presence is how the app knows it is the iOS build; everywhere else null.

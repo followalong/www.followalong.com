@@ -34,6 +34,14 @@
         {{ saved ? 'Saved' : 'Save' }}
       </Button>
       <Button
+        v-if="link && app && app.shareLink"
+        data-reader-share
+        variant="secondary"
+        @click="share"
+      >
+        {{ copied ? 'Link copied' : 'Share' }}
+      </Button>
+      <Button
         data-reader-skip
         variant="secondary"
         @click="$emit('skip')"
@@ -71,6 +79,9 @@ export default {
     link: { type: String, default: '' }
   },
   emits: ['close', 'done', 'skip'],
+  data () {
+    return { copied: false }
+  },
   computed: {
     entry () {
       if (!this.savable || !this.app || !this.identity) return null
@@ -83,6 +94,11 @@ export default {
     }
   },
   methods: {
+    share () {
+      return this.app.shareLink(this.title, this.link, { copy: this.app.copyToClipboard }).then((result) => {
+        this.copied = result === 'copied'
+      })
+    },
     toggleSave () {
       if (this.saved) {
         this.app.commands.unsaveEntryForIdentity(this.identity, this.entry)

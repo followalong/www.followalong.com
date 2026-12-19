@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, test, expect } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { describe, test, expect, vi } from 'vitest'
 import EntryReader from './component.vue'
 
 const reader = (props) => {
@@ -50,5 +50,29 @@ describe('EntryReader', () => {
     await wrapper.get('[data-sheet-close]').trigger('click')
 
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+  test('shares the title and link and confirms a copy', async () => {
+    const shareLink = vi.fn(() => Promise.resolve('copied'))
+    const copyToClipboard = vi.fn()
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink, copyToClipboard } })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    await flushPromises()
+
+    expect(shareLink).toHaveBeenCalledWith('Twitter is done. Long live RSS.', 'https://example.com/post', { copy: copyToClipboard })
+    expect(wrapper.get('[data-reader-share]').text()).toEqual('Link copied')
+  })
+
+  test('says nothing when the share sheet is cancelled', async () => {
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink: () => Promise.resolve('cancelled') } })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-reader-share]').text()).toEqual('Share')
+  })
+
+  test('drops Share when the entry has no link', () => {
+    expect(reader({ app: { shareLink: vi.fn() } }).find('[data-reader-share]').exists()).toBe(false)
   })
 })
