@@ -443,6 +443,9 @@ export default {
     playingIsEmbed () {
       return !/mp4|ogg/.test(this.playingSrc)
     },
+    tabTitle () {
+      return this.queries.tabTitleForIdentity(this.identity)
+    },
     back () {
       if (this.page.back) return this.page.back
 
@@ -450,6 +453,11 @@ export default {
     }
   },
   watch: {
+    tabTitle: {
+      immediate: true,
+      handler (title) { document.title = title }
+    },
+
     '$route.path' () {
       this.pageTitle = ''
     },

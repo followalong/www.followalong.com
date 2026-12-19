@@ -330,6 +330,20 @@ class Queries {
     }, ['entries', 'signals'])
   }
 
+  // Unlike the Unread badge, the tab leaves out what Mute Words hides.
+  tabTitleForIdentity (identity) {
+    if (!identity) return 'Follow Along'
+
+    const count = this._memo(identity, 'unreadHome', () => {
+      const home = this.signalForIdentity(identity, 'home')
+
+      return this.filterMutedEntries(identity, this.entriesForSignal(identity, home))
+        .filter((entry) => !this.isEntryRead(entry)).length
+    }, ['entries', 'signals', 'addons'])
+
+    return count ? `(${count}) Follow Along` : 'Follow Along'
+  }
+
   entriesForFeed (identity, feed) {
     return this._memo(identity, `entriesForFeed:${feed.id}`, () => {
       // The index is built off the raw collection, so deleted entries are
