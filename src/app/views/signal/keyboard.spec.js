@@ -18,7 +18,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function render ({ signal = 'home', count = 3 } = {}) {
+function render ({ signal = 'home', count = 3, link = (e) => `https://example.com/${e.id}` } = {}) {
   const entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 }))
   const app = {
     commands: { showNewEntries () {}, scrollToTop () {} },
@@ -33,7 +33,8 @@ function render ({ signal = 'home', count = 3 } = {}) {
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
-      cardsForIdentityForSignal: () => []
+      cardsForIdentityForSignal: () => [],
+      linkForEntry: link
     }
   }
   Element.prototype.scrollIntoView = vi.fn()
@@ -190,7 +191,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 's', 'm', '/', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 'v', 's', 'm', '/', '?'])
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()
@@ -198,4 +199,37 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   await press('?')
   await press('?')
   expect(sheet()).toBeNull()
+})
+
+test('v opens the selected entry\'s original page in a new tab', async () => {
+  render()
+  const opened = {}
+  const open = vi.spyOn(window, 'open').mockReturnValue(opened)
+
+  await press('v')
+  expect(open).not.toHaveBeenCalled()
+
+  await press('j')
+  await press('j')
+  await press('v')
+  expect(open).toHaveBeenCalledWith('https://example.com/2', '_blank')
+  expect(opened.opener).toBe(null)
+  open.mockRestore()
+})
+
+test('v does nothing in an input or when the entry has no link', async () => {
+  render({ link: () => undefined })
+  const open = vi.spyOn(window, 'open').mockReturnValue({})
+  await press('j')
+  await press('v')
+  expect(open).not.toHaveBeenCalled()
+
+  const input = document.createElement('input')
+  document.body.appendChild(input)
+  wrapper.unmount()
+  render()
+  await press('j')
+  await press('v', input)
+  expect(open).not.toHaveBeenCalled()
+  open.mockRestore()
 })

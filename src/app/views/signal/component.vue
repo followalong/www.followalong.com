@@ -190,6 +190,7 @@ import Button from '../../components/button/component.vue'
 import Sheet from '../../components/sheet/component.vue'
 import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
+import openPage from '../../open-page.js'
 import { RIVER_PAGE } from '../../../queries/index.js'
 
 const DISTANCE_FROM_BOTTOM = 500
@@ -203,6 +204,7 @@ const SHORTCUTS = [
   [['j'], 'Next entry'],
   [['k'], 'Previous entry'],
   [['o', 'Enter'], 'Open entry'],
+  [['v'], 'Open original'],
   [['s'], 'Save entry'],
   [['m'], 'Mark entry read or unread'],
   [['/'], 'Search'],
@@ -435,6 +437,10 @@ export default {
         } else {
           this.app.commands.markStoryAsUnreadForIdentity(this.identity, item)
         }
+      } else if (event.key === 'v') {
+        const link = this.selectedElement() && this.app.queries.linkForEntry(this.shownItems[this.selected][0])
+
+        if (link) openPage(link)
       }
     },
 
