@@ -9,11 +9,12 @@ if (!globalThis.crypto || !globalThis.crypto.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true })
 }
 
-// jsdom lays nothing out, so it has no ResizeObserver and nothing to report.
+// jsdom lays nothing out, so it has no ResizeObserver or IntersectionObserver.
 globalThis.ResizeObserver = class {
   observe () {}
   disconnect () {}
 }
+globalThis.IntersectionObserver = globalThis.ResizeObserver
 
 // jsdom has the dialog element but does not implement its modal lifecycle.
 HTMLDialogElement.prototype.showModal = function () { this.open = true }

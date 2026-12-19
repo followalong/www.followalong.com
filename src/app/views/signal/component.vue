@@ -118,6 +118,7 @@
       <div
         v-for="(item, index) in shownItems"
         :key="`entry-${item[0].id}`"
+        :ref="(el) => watchPassing(el, item)"
         :data-selected="index === selected"
         :class="index === selected ? 'outline outline-2 -outline-offset-2 outline-primary' : ''"
         @click="selected = index"
@@ -374,6 +375,7 @@ export default {
     listKey () {
       this.limit = LIMIT
       this.selected = -1
+      this.seen = new WeakSet()
       this.app.commands.showNewEntries(this.identity)
       this.app.commands.scrollToTop()
     },
@@ -385,8 +387,18 @@ export default {
     }
   },
 
+  created () {
+    // Cards seen on screen in this list; only they mark read when they leave.
+    this.seen = new WeakSet()
+    this.itemOf = new WeakMap()
+    this.lastScrollY = window.scrollY
+    this.jumped = false
+    this.passObserver = new IntersectionObserver(this.markPassed)
+  },
+
   mounted () {
     this.app.commands.showNewEntries(this.identity)
+    window.addEventListener('scroll', this.noteJump)
     window.addEventListener('scroll', this.infiniteScroll)
     window.addEventListener('resize', this.infiniteScroll)
     window.addEventListener('keydown', this.readByKey)
@@ -398,6 +410,8 @@ export default {
   },
 
   unmounted () {
+    window.removeEventListener('scroll', this.noteJump)
+    this.passObserver.disconnect()
     window.removeEventListener('scroll', this.infiniteScroll)
     window.removeEventListener('resize', this.infiniteScroll)
     window.removeEventListener('keydown', this.readByKey)
@@ -446,6 +460,34 @@ export default {
       if (documentHeight - windowScrolled - windowHeight < DISTANCE_FROM_BOTTOM) {
         this.limit += LIMIT
       }
+    },
+
+    watchPassing (el, item) {
+      if (!el || !this.isHome) return
+      this.itemOf.set(el, item)
+      this.passObserver.observe(el)
+    },
+
+    // A restored place, the Home key or an anchor moves more than a screen
+    // at once; what it skips over was not read.
+    noteJump () {
+      this.jumped = Math.abs(window.scrollY - this.lastScrollY) > window.innerHeight
+      this.lastScrollY = window.scrollY
+    },
+
+    markPassed (records) {
+      records.forEach(({ target, isIntersecting, boundingClientRect, rootBounds }) => {
+        if (isIntersecting) return this.seen.add(target)
+        if (!this.seen.has(target) || this.jumped) return
+        if (boundingClientRect.bottom > rootBounds.top) return
+
+        this.seen.delete(target)
+        const item = this.itemOf.get(target)
+
+        if (this.app.queries.unreadEntries(item).length) {
+          this.app.commands.markStoryAsReadForIdentity(this.identity, item)
+        }
+      })
     },
 
     readByKey (event) {
