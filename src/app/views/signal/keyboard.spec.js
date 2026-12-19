@@ -2,7 +2,8 @@ import { mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import Signal from './component.vue'
 
-vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } }))
+import PullToRefresh from 'pulltorefreshjs'
+vi.mock('pulltorefreshjs', () => ({ default: { init: vi.fn(), destroyAll () {} } }))
 
 const FeedEntry = {
   props: ['entry'],
@@ -21,7 +22,7 @@ afterEach(() => {
 function render ({ signal = 'home', count = 3, link = (e) => `https://example.com/${e.id}` } = {}) {
   const entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 }))
   const app = {
-    commands: { showNewEntries () {}, scrollToTop () {} },
+    commands: { showNewEntries () {}, scrollToTop () {}, fetchFeedsForIdentity: vi.fn() },
     queries: {
       signalForIdentity: () => ({}),
       entriesForSignal: () => entries,
@@ -232,4 +233,28 @@ test('v does nothing in an input or when the entry has no link', async () => {
   await press('v', input)
   expect(open).not.toHaveBeenCalled()
   open.mockRestore()
+})
+
+test('r refreshes the way pull-to-refresh does, but not in an input or with Cmd or Ctrl', async () => {
+  vi.useFakeTimers()
+  render()
+  const fetch = wrapper.vm.app.commands.fetchFeedsForIdentity
+
+  PullToRefresh.init.mock.lastCall[0].onRefresh()
+  vi.runAllTimers()
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenLastCalledWith(wrapper.vm.identity)
+
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('r', input)
+  await press('r', window, { metaKey: true })
+  await press('r', window, { ctrlKey: true })
+  vi.runAllTimers()
+  expect(fetch).toHaveBeenCalledTimes(1)
+
+  await press('r')
+  vi.runAllTimers()
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch).toHaveBeenLastCalledWith(wrapper.vm.identity)
+  vi.useRealTimers()
 })

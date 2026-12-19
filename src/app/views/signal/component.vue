@@ -377,10 +377,12 @@ export default {
     startPullToRefresh () {
       PullToRefresh.init({
         mainElement: 'body',
-        onRefresh: () => {
-          setTimeout(() => this.app.commands.fetchFeedsForIdentity(this.identity), 100)
-        }
+        onRefresh: () => this.refresh()
       })
+    },
+
+    refresh () {
+      setTimeout(() => this.app.commands.fetchFeedsForIdentity(this.identity), 100)
     },
 
     endPullToRefresh () {
@@ -442,6 +444,8 @@ export default {
         const link = this.selectedElement() && this.app.queries.linkForEntry(this.shownItems[this.selected][0])
 
         if (link) openPage(link)
+      } else if (event.key === 'r') {
+        this.refresh()
       }
     },
 
