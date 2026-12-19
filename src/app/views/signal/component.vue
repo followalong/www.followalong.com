@@ -199,7 +199,9 @@ export default {
     riverEntries () {
       if (this.missingSignal) return []
 
-      return this.app.queries.filterNonNewEntries(this.identity, this.entries)
+      const entries = this.app.queries.filterNonNewEntries(this.identity, this.entries)
+
+      return this.isHome ? this.app.queries.filterMutedEntries(this.identity, entries) : entries
     },
 
     isHome () {

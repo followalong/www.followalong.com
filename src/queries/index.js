@@ -1089,6 +1089,14 @@ class Queries {
       })
   }
 
+  filterMutedEntries (identity, entries) {
+    const addons = this.addonAdaptersForActionForIdentity(identity, 'mutesEntry')
+
+    if (!addons.length) return entries
+
+    return entries.filter((entry) => !addons.some((addon) => addon.mutesEntry(entry, this)))
+  }
+
   storyAddonForIdentity (identity) {
     return this.addonAdapterForActionForIdentity(identity, 'stories')
   }

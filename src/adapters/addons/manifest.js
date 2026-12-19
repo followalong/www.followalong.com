@@ -1,6 +1,7 @@
 import Adapter from './adapter.js'
 import summarize from './summarize.js'
 import stories, { isEnglish, partsOf } from './stories.js'
+import muteWords from './mute-words.js'
 import { textByBlock } from '../../queries/presenters/excerpt.js'
 
 const PREFIX = 'manifest:'
@@ -27,6 +28,14 @@ const ENGINES = new Map([
         return picked.length ? { content: `<p>${escape(picked.join(' '))}</p>` } : undefined
       }
     })
+  }],
+
+  ['mute-words', {
+    accepts: (options) => typeof options === 'object' && !Array.isArray(options) && !Object.keys(options).length,
+    fields: {
+      words: { type: 'text', label: 'Words to mute (separate with commas)' }
+    },
+    actions: (options, data) => ({ mutesEntry: muteWords(data) })
   }],
 
   ['stories', {
@@ -85,7 +94,13 @@ class ManifestAddon extends Adapter {
     this.labels = labels.concat('Registry')
     this.fields = {}
 
-    if (engine) Object.assign(this, ENGINES.get(engine).actions(options))
+    if (engine === 'mute-words') this.data.enabled = this.data.enabled !== false
+    if (engine) {
+      const definition = ENGINES.get(engine)
+
+      this.fields = definition.fields || {}
+      Object.assign(this, definition.actions(options, this.data))
+    }
   }
 }
 

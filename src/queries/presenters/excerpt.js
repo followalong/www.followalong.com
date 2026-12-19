@@ -41,7 +41,7 @@ const decode = (text) => {
         ? parseInt(body.slice(2), 16)
         : parseInt(body.slice(1), 10)
 
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole
+      return code <= 0x10FFFF ? String.fromCodePoint(code) : whole
     }
 
     const named = ENTITIES[body.toLowerCase()]

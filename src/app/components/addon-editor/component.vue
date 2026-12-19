@@ -84,6 +84,17 @@
           :required="field.required"
           :placeholder="field.placeholder"
         />
+        <label
+          v-if="mutesWords"
+          class="flex items-center gap-2 text-sm"
+        >
+          <input
+            v-model="newAdapterConfig.data.enabled"
+            type="checkbox"
+            name="input-enabled"
+          >
+          Mute words on Home
+        </label>
       </form>
 
       <template #footer>
@@ -114,7 +125,7 @@
             class="flex-1"
             @click="save"
           >
-            {{ submitText }}
+            {{ mutesWords && addon.id ? 'Save' : submitText }}
           </Button>
           <Button
             v-if="addon.id"
@@ -163,6 +174,9 @@ export default {
     },
     hasFields () {
       return Object.keys(this.addon.fields).length
+    },
+    mutesWords () {
+      return this.addonKey === 'manifest:mute-words'
     },
     groupsStories () {
       return this.app.queries.isFunctionSupportedByAddon(this.addon, 'stories')
