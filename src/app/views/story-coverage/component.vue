@@ -52,11 +52,28 @@
       <EmptyState v-else-if="!enabled && !canEnable">
         The Story Coverage add-on is unavailable. Try opening this page again later.
       </EmptyState>
-      <EmptyState v-if="fetching">
+      <EmptyState v-if="fetching === 'follow'">
         Loading articles from the starter sources…
       </EmptyState>
-      <EmptyState v-else-if="failed.length">
-        Could not load: {{ failed.join(', ') }}.
+      <EmptyState v-else-if="failed.length || fetching === 'retry'">
+        <span v-if="failed.length">
+          Could not load: {{ failed.map(({ source }) => source.title).join(', ') }}.
+        </span>
+        <span
+          v-if="fetching === 'retry'"
+          class="block"
+        >
+          Retrying failed starter sources…
+        </span>
+        <template #action>
+          <Button
+            variant="secondary"
+            :disabled="!!fetching"
+            @click="retryFailed"
+          >
+            Retry
+          </Button>
+        </template>
       </EmptyState>
       <EmptyState v-if="enabled && !fetching && !stories.length">
         No matching stories yet. Check back when your feeds have new articles.
@@ -87,7 +104,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000
 export default {
   components: { Button, Card, EmptyState, PageBody, StoryCard },
   props: ['app', 'identity'],
-  data: () => ({ sources, checkingRegistry: true, fetching: false }),
+  data: () => ({ sources, checkingRegistry: true, fetching: null }),
   computed: {
     queries () {
       return this.app.queries
@@ -113,7 +130,7 @@ export default {
       return `${count} ${count === this.sources.length ? '' : 'missing '}${count === 1 ? 'source' : 'sources'}`
     },
     failed () {
-      return this.starterFeeds.filter(({ feed }) => this.queries.fetchErrorForFeed(feed)).map(({ source }) => source.title)
+      return this.starterFeeds.filter(({ feed }) => this.queries.fetchErrorForFeed(feed))
     },
     stories () {
       if (!this.enabled) return []
@@ -149,18 +166,31 @@ export default {
       const identity = this.identity
       const missing = this.missing
 
-      this.fetching = true
+      this.fetching = 'follow'
       try {
         this.app.commands.followFeedsForIdentity(identity, missing)
         const added = new Set(missing.map(({ url }) => url))
         const feeds = this.queries.feedsForIdentity(identity).filter((feed) => added.has(this.queries.urlForFeed(feed)))
 
-        for (const feed of feeds) {
-          await this.app.commands.fetchFeed(identity, feed)
-            .catch((error) => console.warn(`Could not fetch ${this.queries.urlForFeed(feed)}`, error))
-        }
+        await this.fetchStarterFeeds(identity, feeds)
       } finally {
-        this.fetching = false
+        this.fetching = null
+      }
+    },
+    async retryFailed () {
+      if (this.fetching || !this.failed.length) return
+
+      this.fetching = 'retry'
+      try {
+        await this.fetchStarterFeeds(this.identity, this.failed.map(({ feed }) => feed))
+      } finally {
+        this.fetching = null
+      }
+    },
+    async fetchStarterFeeds (identity, feeds) {
+      for (const feed of feeds) {
+        await this.app.commands.fetchFeed(identity, feed)
+          .catch((error) => console.warn(`Could not fetch ${this.queries.urlForFeed(feed)}`, error))
       }
     }
   }

@@ -67,19 +67,25 @@ describe('See who covers a story', () => {
     await settle()
   }
 
-  const startFresh = async () => {
+  const startFresh = async (onStarterFetch = (index, url) => {
+    if (index === 2) throw new FetchError(503, url)
+  }) => {
     app = await mountApp({
       path: '/following',
       registryFetch,
       fetch: async (url) => {
         const index = starterUrls.findIndex((source) => String(url).endsWith(source))
-        if (index < 0 || index === 2) throw new FetchError(503, url)
+        if (index < 0) throw new FetchError(503, url)
+        await onStarterFetch(index, url)
 
         const date = new Date().toUTCString()
         const item = (title, id) => `<item><title>${title}</title><guid>${id}</guid><link>https://source${index}.test/${id}</link><pubDate>${date}</pubDate></item>`
+        const articles = index === 2
+          ? item(OTHERS[0], 'new-match')
+          : item('Regulator approves cancer test', 'match') + item(OTHERS[index], 'other')
         return {
           status: 200,
-          body: `<rss version="2.0"><channel><title>World ${index}</title><language>en</language>${item('Regulator approves cancer test', 'match')}${item(OTHERS[index], 'other')}</channel></rss>`
+          body: `<rss version="2.0"><channel><title>World ${index}</title><language>en</language>${articles}</channel></rss>`
         }
       }
     })
@@ -108,6 +114,50 @@ describe('See who covers a story', () => {
     await app.click(`[aria-label="${label}"]`)
     expect(app.findAll('[data-story-source]')).toHaveLength(2)
     expect(app.vm.$route.path).toBe('/story-coverage')
+  })
+
+  story('retries only the failed starter feed and keeps existing stories visible', async () => {
+    const requests = []
+    let attempts = 0
+    let rejectRetry
+    await startFresh((index, url) => {
+      requests.push(starterUrls[index])
+      if (index !== 2) return
+
+      attempts++
+      if (attempts === 1) throw new FetchError(503, url)
+      if (attempts === 2) {
+        return new Promise((resolve, reject) => {
+          rejectRetry = () => reject(new FetchError(503, url))
+        })
+      }
+    })
+    await press('Enable coverage and follow 3 sources')
+    const feedIds = followed().map(({ id }) => id).sort()
+    const originalTitles = shownTitles()
+    expect(originalTitles).toEqual(['Regulator approves cancer test'])
+    requests.length = 0
+
+    expect(button('Retry')).toBeDefined()
+    await press('Retry')
+    expect(button('Retry').element.disabled).toBe(true)
+    expect(app.text()).toContain('Retrying failed starter sources…')
+    expect(shownTitles()).toEqual(originalTitles)
+    expect(requests).toEqual([starterUrls[2]])
+
+    rejectRetry()
+    await settle()
+    expect(button('Retry').element.disabled).toBe(false)
+    expect(app.text()).toContain('Could not load: Al Jazeera')
+    expect(shownTitles()).toEqual(originalTitles)
+    expect(followed().map(({ id }) => id).sort()).toEqual(feedIds)
+
+    await press('Retry')
+    expect(requests).toEqual([starterUrls[2], starterUrls[2]])
+    expect(followed().map(({ id }) => id).sort()).toEqual(feedIds)
+    expect(button('Retry')).toBeUndefined()
+    expect(app.text()).not.toContain('Could not load:')
+    expect(shownTitles().sort()).toEqual([...originalTitles, OTHERS[0]].sort())
   })
 
   story('enables coverage alone, then follows only missing sources', async () => {
