@@ -59,6 +59,19 @@
         aria-label="Switch identity"
         @click="switchOpen = true"
       />
+      <ListRow
+        v-if="app.appBadge.available"
+        title="Unread count on app icon"
+        :meta="badgeMeta"
+        action
+        aria-label="Unread count on app icon"
+        data-app-badge
+        @click="toggleBadge"
+      >
+        <template #trailing>
+          <span class="text-meta text-ink-secondary">{{ badgeOn ? 'On' : 'Off' }}</span>
+        </template>
+      </ListRow>
     </Card>
 
     <Card :padded="false">
@@ -648,10 +661,18 @@ export default {
     openOpen: false,
     fileText: null,
     openPassword: '',
-    openError: ''
+    openError: '',
+    badgeOn: false,
+    badgeDenied: false
   }),
 
   computed: {
+    badgeMeta () {
+      if (this.badgeDenied) return 'Not allowed. Allow badges for Follow Along in iOS Settings.'
+
+      return 'the Home unread count, while Follow Along is open'
+    },
+
     restarts () {
       return this.app.queries.restartsForIdentity(this.identity)
     },
@@ -732,9 +753,23 @@ export default {
   mounted () {
     this.importOpen = this.$route.query.import === '1'
     this.readStrategy()
+    this.badgeOn = this.app.appBadge.on
+    this.badgeDenied = this.app.appBadge.denied
   },
 
   methods: {
+    async toggleBadge () {
+      if (this.badgeOn) {
+        this.badgeOn = false
+        await this.app.appBadge.turnOff()
+        return
+      }
+
+      this.badgeOn = await this.app.appBadge.turnOn()
+      this.badgeDenied = this.app.appBadge.denied
+      this.app.appBadge.show(this.app.queries.unreadHomeCountForIdentity(this.identity))
+    },
+
     // One line a reader can repeat back: when it happened, what was playing,
     // and how long the app had been open. Those three are what separate the
     // phone running out of memory from the app doing something to itself.

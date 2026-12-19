@@ -331,16 +331,21 @@ class Queries {
     }, ['entries', 'signals'])
   }
 
-  // Unlike the Unread badge, the tab leaves out what Mute Words hides.
-  tabTitleForIdentity (identity) {
-    if (!identity) return 'Follow Along'
+  // Unlike the Unread badge, the tab title and the app icon leave out what
+  // Mute Words hides.
+  unreadHomeCountForIdentity (identity) {
+    if (!identity) return 0
 
-    const count = this._memo(identity, 'unreadHome', () => {
+    return this._memo(identity, 'unreadHome', () => {
       const home = this.signalForIdentity(identity, 'home')
 
       return this.filterMutedEntries(identity, this.entriesForSignal(identity, home))
         .filter((entry) => !this.isEntryRead(entry)).length
     }, ['entries', 'signals', 'addons'])
+  }
+
+  tabTitleForIdentity (identity) {
+    const count = this.unreadHomeCountForIdentity(identity)
 
     return count ? `(${count}) Follow Along` : 'Follow Along'
   }
