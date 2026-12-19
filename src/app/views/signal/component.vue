@@ -155,6 +155,28 @@
     <EmptyState v-else-if="!signalCards.length && followsAnything">
       You're all caught up!
     </EmptyState>
+
+    <Sheet
+      :open="shortcutsOpen"
+      title="Keyboard shortcuts"
+      @close="shortcutsOpen = false"
+    >
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-body text-ink">
+        <template
+          v-for="[keys, does] in shortcuts"
+          :key="does"
+        >
+          <dt class="flex gap-1">
+            <kbd
+              v-for="key in keys"
+              :key="key"
+              class="rounded border border-inactive-track px-1.5 font-mono"
+            >{{ key }}</kbd>
+          </dt>
+          <dd>{{ does }}</dd>
+        </template>
+      </dl>
+    </Sheet>
   </div>
 </template>
 
@@ -165,6 +187,7 @@ import NewBar from '../../components/new-bar/component.vue'
 import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
 import Button from '../../components/button/component.vue'
+import Sheet from '../../components/sheet/component.vue'
 import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
 import { RIVER_PAGE } from '../../../queries/index.js'
@@ -175,6 +198,16 @@ const DISTANCE_FROM_BOTTOM = 500
 const LIMIT = RIVER_PAGE
 // Lets a sweep write its entries before they are looked through once.
 const GROUP_AFTER_MS = 100
+// The keys readByKey handles.
+const SHORTCUTS = [
+  [['j'], 'Next entry'],
+  [['k'], 'Previous entry'],
+  [['o', 'Enter'], 'Open entry'],
+  [['s'], 'Save entry'],
+  [['m'], 'Mark entry read or unread'],
+  [['/'], 'Search'],
+  [['?'], 'Show these shortcuts']
+]
 
 export default {
   components: {
@@ -183,6 +216,7 @@ export default {
     EmptyState,
     FeedEntry,
     NewBar,
+    Sheet,
     StoryCard,
     UndoToast
   },
@@ -194,6 +228,8 @@ export default {
   data () {
     return {
       limit: LIMIT,
+      shortcuts: SHORTCUTS,
+      shortcutsOpen: false,
       // Ids of the entries in each story. Found after the list is drawn.
       stories: [],
       groupingStories: true,
@@ -365,6 +401,10 @@ export default {
     readByKey (event) {
       if (!this.isHome || event.metaKey || event.ctrlKey || event.altKey) return
       if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if (event.key === '?' && this.shortcutsOpen) {
+        this.shortcutsOpen = false
+        return
+      }
       if (document.querySelector('dialog[open], [role="dialog"]')) return
 
       if (event.key === 'j' || event.key === 'k') {
@@ -378,6 +418,8 @@ export default {
         const opener = this.selectedElement().querySelector('button, a')
 
         if (opener) opener.click()
+      } else if (event.key === '?') {
+        this.shortcutsOpen = true
       } else if (event.key === 's' && this.selectedElement()) {
         const star = this.selectedElement().querySelector('button[aria-label^="Save"], button[aria-label^="Unsave"]')
 

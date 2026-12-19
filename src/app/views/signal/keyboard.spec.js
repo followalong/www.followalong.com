@@ -180,3 +180,22 @@ test('m marks the selected entry read, m again marks it unread, and m in an inpu
   await press('m', input)
   expect(unread()).toBe(3)
 })
+
+test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothing', async () => {
+  render()
+  const sheet = () => document.querySelector('[role="dialog"][aria-label="Keyboard shortcuts"]')
+
+  const input = document.body.appendChild(document.createElement('input'))
+  await press('?', input)
+  expect(sheet()).toBeNull()
+
+  await press('?')
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'o', 'Enter', 's', 'm', '/', '?'])
+
+  await press('Escape', document.body)
+  expect(sheet()).toBeNull()
+
+  await press('?')
+  await press('?')
+  expect(sheet()).toBeNull()
+})
