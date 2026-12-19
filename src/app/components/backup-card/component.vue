@@ -38,6 +38,7 @@
 </template>
 
 <script>
+import ago from '../../ago.js'
 import Card from '../card/component.vue'
 import Button from '../button/component.vue'
 
@@ -74,12 +75,7 @@ export default {
     },
 
     syncedAgo () {
-      const seconds = Math.max(0, Math.round((this.now - this.sync.at) / 1000))
-
-      if (seconds < 60) return 'just now'
-      if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`
-
-      return new Date(this.sync.at).toLocaleString()
+      return ago(this.sync.at, this.now)
     }
   },
 

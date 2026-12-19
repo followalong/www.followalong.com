@@ -183,6 +183,7 @@
 </template>
 
 <script>
+import ago from '../../ago.js'
 import TimeoutError from '../../../adapters/timeout-error.js'
 import { NoFeedFoundError } from '../../../commands/index.js'
 import FeedEntry from '../../components/feed-entry/component.vue'
@@ -368,12 +369,7 @@ export default {
 
       if (!at) return 'never checked'
 
-      const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
-
-      if (seconds < 60) return 'checked just now'
-      if (seconds < 3600) return `checked ${Math.round(seconds / 60)} min ago`
-
-      return `checked ${new Date(at).toLocaleString()}`
+      return `checked ${ago(at)}`
     },
 
     toggleFollow () {

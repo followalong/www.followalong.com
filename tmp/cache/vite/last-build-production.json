@@ -1,0 +1,7 @@
+{
+  "success": false,
+  "errors": "error Command \"vite\" not found.\n",
+  "timestamp": "2026-12-19 13:24:23",
+  "vite_ruby": "3.9.2",
+  "digest": "6d0b65256d382a301799ef61c3c3d6b7e3f8ea65"
+}

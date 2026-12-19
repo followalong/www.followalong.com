@@ -172,6 +172,13 @@
 
     <EmptyState v-else-if="!signalCards.length && followsAnything">
       You're all caught up!
+      <span
+        v-if="lastChecked"
+        data-last-checked
+        class="mt-2 block text-meta text-ink-muted"
+      >
+        Checked your feeds {{ lastChecked }}.
+      </span>
     </EmptyState>
 
     <Sheet
@@ -209,6 +216,7 @@ import Sheet from '../../components/sheet/component.vue'
 import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
 import openPage from '../../open-page.js'
+import ago from '../../ago.js'
 import { RIVER_PAGE } from '../../../queries/index.js'
 
 const DISTANCE_FROM_BOTTOM = 500
@@ -332,6 +340,16 @@ export default {
 
     followsAnything () {
       return this.app.queries.feedsForIdentity(this.identity).length > 0
+    },
+
+    // The latest check across followed feeds. A refresh writes it, so the
+    // line moves then; it does not tick while idle.
+    lastChecked () {
+      const times = this.app.queries.feedsForIdentity(this.identity)
+        .map((feed) => this.app.queries.lastUpdatedForFeed(feed))
+        .filter(Boolean)
+
+      return times.length ? ago(Math.max(...times)) : null
     },
 
     signalCards () {
