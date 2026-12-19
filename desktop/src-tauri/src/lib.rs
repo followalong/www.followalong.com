@@ -41,6 +41,39 @@ fn open_url(app: tauri::AppHandle, url: tauri::Url) {
     });
 }
 
+// The app icon's unread number. iOS asks the reader once; later calls answer the first
+// choice without a prompt. The badge needs no other notification permission.
+#[cfg(target_os = "ios")]
+#[link(name = "UserNotifications", kind = "framework")]
+extern "C" {}
+
+#[cfg(target_os = "ios")]
+#[tauri::command(async)]
+fn allow_badge() -> bool {
+    use objc2::{class, msg_send, runtime::{AnyObject, Bool}};
+    let (tx, rx) = std::sync::mpsc::channel();
+    let done = block2::RcBlock::new(move |granted: Bool, _error: *mut AnyObject| {
+        let _ = tx.send(granted.as_bool());
+    });
+    unsafe {
+        let center: *mut AnyObject = msg_send![class!(UNUserNotificationCenter), currentNotificationCenter];
+        // UNAuthorizationOptionBadge
+        let _: () = msg_send![center, requestAuthorizationWithOptions: 1usize, completionHandler: &*done];
+    }
+    rx.recv().unwrap_or(false)
+}
+
+// 0 clears it. applicationIconBadgeNumber is on every iOS the app supports (15 and up).
+#[cfg(target_os = "ios")]
+#[tauri::command]
+fn set_badge(app: tauri::AppHandle, count: isize) {
+    let _ = app.run_on_main_thread(move || unsafe {
+        use objc2::{class, msg_send, runtime::AnyObject};
+        let app: *mut AnyObject = msg_send![class!(UIApplication), sharedApplication];
+        let _: () = msg_send![app, setApplicationIconBadgeNumber: count.max(0)];
+    });
+}
+
 // The Mac app's way to hand the reader a file: a download link does nothing in the webview
 // and the Mac share sheet has no save. The page gives a suggested name and the text, never a
 // path: the file goes only where the reader pointed the panel. Answers false on a cancel.
@@ -114,7 +147,9 @@ pub fn run() {
 
     #[cfg(target_os = "macos")]
     let builder = builder.invoke_handler(tauri::generate_handler![open_url, save_file, probe::abort_modal]);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "ios")]
+    let builder = builder.invoke_handler(tauri::generate_handler![open_url, allow_badge, set_badge]);
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     let builder = builder.invoke_handler(tauri::generate_handler![open_url]);
 
     builder

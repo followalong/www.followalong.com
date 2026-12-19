@@ -197,6 +197,7 @@ import links, { holdLinks, releaseLinks } from '../queries/links.js'
 import openPage from './open-page.js'
 import saveFile from './save-file.js'
 import shareLink from './share-link.js'
+import AppBadge from './app-badge.js'
 import Commands from '../commands/index.js'
 import MultiEventStore from '../state/multi-event-store.js'
 import VERSION from '../state/version.js'
@@ -326,6 +327,15 @@ export default {
       type: Object,
       default: () => (window.__TAURI__ && window.__TAURI__.storekit) || null
     },
+    // The iOS app icon's unread number. Only the iOS build has storekit, so
+    // only it gets the native call.
+    appBadge: {
+      type: Object,
+      default: () => new AppBadge({
+        invoke: window.__TAURI__ && window.__TAURI__.storekit ? window.__TAURI__.core.invoke : null,
+        storage: window.localStorage
+      })
+    },
     pullEveryMs: {
       type: Number,
       default: 60000
@@ -452,6 +462,9 @@ export default {
     tabTitle () {
       return this.queries.tabTitleForIdentity(this.identity)
     },
+    unreadHomeCount () {
+      return this.queries.unreadHomeCountForIdentity(this.identity)
+    },
     back () {
       if (this.page.back) return this.page.back
 
@@ -462,6 +475,11 @@ export default {
     tabTitle: {
       immediate: true,
       handler (title) { document.title = title }
+    },
+
+    unreadHomeCount: {
+      immediate: true,
+      handler (count) { this.appBadge.show(count) }
     },
 
     '$route.path' () {
