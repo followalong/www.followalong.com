@@ -213,7 +213,7 @@ import NewBar from '../../components/new-bar/component.vue'
 import Card from '../../components/card/component.vue'
 import EmptyState from '../../components/empty-state/component.vue'
 import Button from '../../components/button/component.vue'
-import Sheet from '../../components/sheet/component.vue'
+import Sheet, { instantSheets } from '../../components/sheet/component.vue'
 import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
 import openPage from '../../open-page.js'
@@ -232,8 +232,8 @@ const LIMIT = RIVER_PAGE
 const GROUP_AFTER_MS = 100
 // The keys readByKey handles.
 const SHORTCUTS = [
-  [['j'], 'Next entry'],
-  [['k'], 'Previous entry'],
+  [['j'], 'Next entry (also in the reader)'],
+  [['k'], 'Previous entry (also in the reader)'],
   [['o', 'Enter'], 'Open entry'],
   [['v'], 'Open original'],
   [['s'], 'Save entry'],
@@ -455,13 +455,20 @@ export default {
         this.shortcutsOpen = false
         return
       }
-      if (document.querySelector('dialog[open], [role="dialog"]')) return
+      const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]')]
+      const dialog = dialogs[0]
+      // Only the selected row's own reader: j and k read on into the next row.
+      const reading = dialogs.length === 1 && this.selectedElement()?.contains(dialog)
+
+      if (dialog && !(reading && (event.key === 'j' || event.key === 'k'))) return
 
       if (event.key === 'j' || event.key === 'k') {
-        const next = this.selected + (event.key === 'j' ? 1 : -1)
+        const was = this.selected
+        const next = was + (event.key === 'j' ? 1 : -1)
 
         if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
         this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
+        if (reading && this.selected !== was) this.readOn(dialog, this.selected)
         this.$nextTick(() => this.selectedElement().scrollIntoView({ block: 'nearest' }))
       } else if ((event.key === 'o' || (event.key === 'Enter' && !event.target.closest?.('button, a'))) && this.selectedElement()) {
         event.preventDefault()
@@ -494,6 +501,25 @@ export default {
       } else if (event.key === 'A' && this.app.queries.unreadEntriesForSignalLength(this.identity, this.signal)) {
         this.markAllRead()
       }
+    },
+
+    readOn (dialog, index) {
+      instantSheets.value = true
+      dialog.querySelector('[data-sheet-close]').click()
+      // The close click bubbles to its row, which selects it again.
+      this.selected = index
+      // A frame later: Vue drops a click in the same millisecond a freshly
+      // loaded row attached its listener.
+      requestAnimationFrame(() => {
+        const opener = this.$el.querySelectorAll('[data-selected]')[index]?.querySelector('button, a')
+
+        // Focused first, so Esc hands focus back to this row.
+        if (opener) {
+          opener.focus()
+          opener.click()
+        }
+        this.$nextTick(() => { instantSheets.value = false })
+      })
     },
 
     selectedElement () {
