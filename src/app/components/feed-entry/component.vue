@@ -40,6 +40,7 @@
         <span :title="app.queries.dateForEntry(entry)">
           {{ app.queries.niceDateForEntry(entry) }}
         </span>
+        <span v-if="readAgo"> · Read {{ readAgo }}</span>
         <span v-if="kind"> · {{ kind }}</span>
         <span v-if="readingTime"> · {{ readingTime }}</span>
       </template>
@@ -82,6 +83,7 @@
 <script>
 import EntryCard from '../entry-card/component.vue'
 import EntryReader from '../entry-reader/component.vue'
+import ago from '../../ago.js'
 import AudioPlayer from '../audio-player/component.vue'
 import ImagePlayer from '../image-player/component.vue'
 
@@ -97,11 +99,16 @@ export default {
     identity: { type: Object, required: true },
     entry: { type: Object, required: true },
     feed: { type: Object, default: null },
-    savable: { type: Boolean, default: true }
+    savable: { type: Boolean, default: true },
+    showReadAt: { type: Boolean, default: false }
   },
   emits: ['play'],
   data: () => ({ reading: false, everOpened: false }),
   computed: {
+    readAgo () {
+      return this.showReadAt && this.entry.readAt ? ago(new Date(this.entry.readAt)) : ''
+    },
+
     entryFeed () {
       return this.feed || this.feedFromIdentity
     },

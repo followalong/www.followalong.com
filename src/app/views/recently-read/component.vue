@@ -10,6 +10,7 @@
         :app="app"
         :identity="identity"
         :entry="entry"
+        show-read-at
         @play="$emit('play', $event)"
       />
     </div>

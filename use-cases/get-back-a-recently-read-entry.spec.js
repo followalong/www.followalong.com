@@ -1,4 +1,4 @@
-import { mountApp, describe, story } from './helper.js'
+import { mountApp, describe, story, vi } from './helper.js'
 
 const seed = `
   0/identities/abc123/create/v2.1
@@ -23,6 +23,25 @@ describe('Get back a recently read entry', () => {
     await app.click('[aria-label="Recently read"]')
 
     expect(titles(app)).toEqual(['Passed by mistake', 'Read long ago'])
+  })
+
+  story('shows when each entry was read, newest first', async () => {
+    app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
+    await app.click('[aria-label="Mark as read old"]')
+    vi.setSystemTime(Date.now() + 5 * 60000)
+    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Recently read"]')
+
+    const rows = app.findAll('article').map((el) => el.text())
+
+    expect(rows[0]).toContain('Passed by mistake')
+    expect(rows[0]).toContain('Read just now')
+    expect(rows[1]).toContain('Read long ago')
+    expect(rows[1]).toContain('Read 5 min ago')
+  })
+
+  story('Home rows show no read time', async () => {
+    expect(app.text()).not.toMatch(/Read (just now|\d+ min ago)/)
   })
 
   story('Mark unread puts the entry back on Home', async () => {
