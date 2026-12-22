@@ -29,6 +29,9 @@ describe('Get back a recently read entry', () => {
     await app.click('[aria-label="Mark as read new"]')
     await app.click('[aria-label="Recently read"]')
     await app.click('[aria-label="Mark as unread new"]')
+
+    expect(titles(app)).toEqual(['Read long ago'])
+
     await app.vm.$router.push('/')
     await app.wait()
 
