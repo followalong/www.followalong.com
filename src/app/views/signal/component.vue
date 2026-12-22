@@ -490,6 +490,8 @@ export default {
     },
 
     markPassed (records) {
+      if (!this.app.scrollRead.on) return
+
       records.forEach(({ target, isIntersecting, boundingClientRect, rootBounds }) => {
         if (isIntersecting) return this.seen.add(target)
         if (!this.seen.has(target) || this.jumped) return

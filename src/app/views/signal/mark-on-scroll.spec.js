@@ -28,10 +28,11 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function render () {
+function render ({ scrollRead = { on: true } } = {}) {
   const entries = Array.from({ length: 4 }, (_, i) => ({ id: i + 1 }))
   const read = new Set()
   const app = {
+    scrollRead,
     commands: {
       showNewEntries () {},
       scrollToTop () {},
@@ -118,6 +119,16 @@ test('m makes a card read by scrolling unread again', async () => {
   Element.prototype.scrollIntoView = vi.fn()
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm' }))
+
+  expect([...read]).toEqual([])
+})
+
+test('with mark-read-on-scroll off, a card scrolled past the top stays unread', () => {
+  const read = render({ scrollRead: { on: false } })
+  report(0, 0)
+
+  scrollTo(150)
+  report(0, -150)
 
   expect([...read]).toEqual([])
 })

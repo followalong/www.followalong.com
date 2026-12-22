@@ -72,6 +72,17 @@
           <span class="text-meta text-ink-secondary">{{ badgeOn ? 'On' : 'Off' }}</span>
         </template>
       </ListRow>
+      <ListRow
+        title="Mark entries read as I scroll past"
+        action
+        aria-label="Mark entries read as I scroll past"
+        data-scroll-read
+        @click="toggleScrollRead"
+      >
+        <template #trailing>
+          <span class="text-meta text-ink-secondary">{{ scrollReadOn ? 'On' : 'Off' }}</span>
+        </template>
+      </ListRow>
     </Card>
 
     <Card :padded="false">
@@ -663,6 +674,7 @@ export default {
     openPassword: '',
     openError: '',
     badgeOn: false,
+    scrollReadOn: true,
     badgeDenied: false
   }),
 
@@ -755,9 +767,15 @@ export default {
     this.readStrategy()
     this.badgeOn = this.app.appBadge.on
     this.badgeDenied = this.app.appBadge.denied
+    this.scrollReadOn = this.app.scrollRead.on
   },
 
   methods: {
+    toggleScrollRead () {
+      this.scrollReadOn = !this.scrollReadOn
+      this.app.scrollRead.turn(this.scrollReadOn)
+    },
+
     async toggleBadge () {
       if (this.badgeOn) {
         this.badgeOn = false

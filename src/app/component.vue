@@ -198,6 +198,7 @@ import openPage from './open-page.js'
 import saveFile from './save-file.js'
 import shareLink from './share-link.js'
 import AppBadge from './app-badge.js'
+import ScrollRead from './scroll-read.js'
 import Commands from '../commands/index.js'
 import MultiEventStore from '../state/multi-event-store.js'
 import VERSION from '../state/version.js'
@@ -335,6 +336,10 @@ export default {
         invoke: window.__TAURI__ && window.__TAURI__.storekit ? window.__TAURI__.core.invoke : null,
         storage: window.localStorage
       })
+    },
+    scrollRead: {
+      type: Object,
+      default: () => new ScrollRead({ storage: window.localStorage })
     },
     pullEveryMs: {
       type: Number,
