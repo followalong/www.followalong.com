@@ -183,6 +183,19 @@
       </span>
     </EmptyState>
 
+    <div
+      v-if="isHome"
+      class="px-4 py-6 text-center"
+    >
+      <router-link
+        to="/recently-read"
+        aria-label="Recently read"
+        class="text-body font-semibold text-primary"
+      >
+        Recently read
+      </router-link>
+    </div>
+
     <Sheet
       :open="shortcutsOpen"
       title="Keyboard shortcuts"

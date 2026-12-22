@@ -10,6 +10,7 @@ import Signal from '../views/signal/component.vue'
 import Marketplace from '../views/marketplace/component.vue'
 import Storage from '../views/storage/component.vue'
 import Terms from '../views/terms/component.vue'
+import RecentlyRead from '../views/recently-read/component.vue'
 import Privacy from '../views/privacy/component.vue'
 import { countVisit } from '../../adapters/hosted.js'
 
@@ -57,6 +58,11 @@ const routes = [
   {
     path: '/story-coverage',
     component: StoryCoverage,
+    props: true
+  },
+  {
+    path: '/recently-read',
+    component: RecentlyRead,
     props: true
   },
   {

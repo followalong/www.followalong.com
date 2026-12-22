@@ -793,6 +793,16 @@ class Queries {
     }, ['entries'])
   }
 
+  // The last 50 entries marked read, newest read first.
+  recentlyReadForIdentity (identity) {
+    return this._memo(identity, 'recentlyRead', () => {
+      return this.entriesForIdentity(identity)
+        .filter((entry) => this.isEntryRead(entry))
+        .sort((a, b) => new Date(b.readAt) - new Date(a.readAt))
+        .slice(0, 50)
+    }, ['entries'])
+  }
+
   isEntrySaved (entry) {
     return !!(entry && entry.savedAt)
   }

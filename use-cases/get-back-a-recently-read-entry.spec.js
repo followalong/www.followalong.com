@@ -1,0 +1,45 @@
+import { mountApp, describe, story } from './helper.js'
+
+const seed = `
+  0/identities/abc123/create/v2.1
+  1/signals/134/create/v2.1 {"data":{"title":"Home","permalink":"home","order":"0"}}
+  2/feeds/543/create/v2.1 {"url":"https://foo.bar/rss.xml","data":{"title":"Feed title"}}
+  3/entries/old/create/v2.1 {"feedId":"543","data":{"guid":"1","title":"Read long ago"}}
+  4/entries/new/create/v2.1 {"feedId":"543","data":{"guid":"2","title":"Passed by mistake"}}
+  5/entries/old/markRead/v2.1
+`
+
+const titles = (app) => app.findAll('[aria-label="Entry title"]').map((el) => el.text())
+
+describe('Get back a recently read entry', () => {
+  let app
+
+  beforeEach(async () => {
+    app = await mountApp({ state: { abc123: { config: {}, data: seed } } })
+  })
+
+  story('lists the last entry read first', async () => {
+    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Recently read"]')
+
+    expect(titles(app)).toEqual(['Passed by mistake', 'Read long ago'])
+  })
+
+  story('Mark unread puts the entry back on Home', async () => {
+    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Recently read"]')
+    await app.click('[aria-label="Mark as unread new"]')
+    await app.vm.$router.push('/')
+    await app.wait()
+
+    expect(app.find('[aria-label="Mark as read new"]').exists()).toEqual(true)
+  })
+
+  story('says so when nothing is read', async () => {
+    app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
+    await app.vm.$router.push('/recently-read')
+    await app.wait()
+
+    expect(app.text()).toContain('Nothing read yet.')
+  })
+})
