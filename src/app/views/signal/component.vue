@@ -121,8 +121,18 @@
         :ref="(el) => watchPassing(el, item)"
         :data-selected="index === selected"
         :class="index === selected ? 'outline outline-2 -outline-offset-2 outline-primary' : ''"
+        class="relative"
         @click="selected = index"
       >
+        <button
+          v-if="isHome && olderThan(item).length"
+          type="button"
+          aria-label="More actions"
+          class="absolute bottom-1 right-2 z-10 h-touch w-touch text-ink-subtle"
+          @click.stop="menuFor = item"
+        >
+          ⋯
+        </button>
         <StoryCard
           v-if="item.length > 1"
           :app="app"
@@ -195,6 +205,22 @@
         Recently read
       </router-link>
     </div>
+
+    <Sheet
+      :open="!!menuFor"
+      title="Entry actions"
+      @close="menuFor = null"
+    >
+      <button
+        v-if="menuFor"
+        type="button"
+        aria-label="Mark older as read"
+        class="min-h-touch w-full text-left text-body font-semibold text-primary"
+        @click="markOlderRead"
+      >
+        Mark older as read ({{ olderThan(menuFor).length }})
+      </button>
+    </Sheet>
 
     <Sheet
       :open="shortcutsOpen"
@@ -287,6 +313,8 @@ export default {
       undone: [],
       // The entry a swipe toggled and whether it was read before, for Undo.
       swiped: null,
+      // The row whose menu is open.
+      menuFor: null,
       swipe: {},
       // The entry j and k move to, by its place in shownItems.
       selected: -1
@@ -588,6 +616,17 @@ export default {
     // the count cannot reach 0.
     markAllRead () {
       this.undone = this.app.commands.markEntriesAsReadForIdentity(this.identity, this.entries)
+    },
+
+    // Older than a story's oldest entry, so the story itself stays unread.
+    olderThan (item) {
+      const oldest = item.length > 1 ? this.app.queries.sortEntriesByTime(item)[item.length - 1] : item[0]
+      return this.app.queries.olderUnreadEntries(this.entries, oldest)
+    },
+
+    markOlderRead () {
+      this.undone = this.app.commands.markEntriesAsReadForIdentity(this.identity, this.olderThan(this.menuFor))
+      this.menuFor = null
     },
 
     undo () {

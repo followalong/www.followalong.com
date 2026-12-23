@@ -34,6 +34,7 @@ function render ({ signal = 'home', count = 3, link = (e) => `https://example.co
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
+      olderUnreadEntries: () => [],
       cardsForIdentityForSignal: () => [],
       linkForEntry: link
     }

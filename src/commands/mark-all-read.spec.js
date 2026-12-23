@@ -50,4 +50,28 @@ describe('mark all as read', () => {
     expect(unread).toHaveLength(4)
     expect(unread.every((e) => e.feedId !== feedA().id)).toBe(true)
   })
+
+  test('Mark older as read changes only entries older than the chosen one, and Undo restores them', () => {
+    const [first] = queries.entriesForSignal(identity, home())
+    commands.markEntryAsReadForIdentity(identity, first)
+    const before = readIds()
+    const chosen = queries.entriesForSignal(identity, home())[2]
+    const chosenTime = queries.dateForEntry(chosen).getTime()
+    const older = queries.olderUnreadEntries(queries.entriesForSignal(identity, home()), chosen)
+
+    const changed = commands.markEntriesAsReadForIdentity(identity, older)
+
+    const nowRead = queries.entriesForSignal(identity, home()).filter((e) => queries.isEntryRead(e) && e.id !== first.id)
+    expect(nowRead.length).toBeGreaterThan(0)
+    expect(nowRead.every((e) => queries.dateForEntry(e).getTime() < chosenTime)).toBe(true)
+    expect(nowRead.some((e) => e.id === chosen.id)).toBe(false)
+    commands.markStoryAsUnreadForIdentity(identity, changed)
+    expect(readIds()).toEqual(before)
+  })
+
+  test('the newest unread entry has no older unread entries once the rest are read', () => {
+    const all = queries.entriesForSignal(identity, home())
+    commands.markEntriesAsReadForIdentity(identity, all.slice(1))
+    expect(queries.olderUnreadEntries(queries.entriesForSignal(identity, home()), all[0])).toEqual([])
+  })
 })

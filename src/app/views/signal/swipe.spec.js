@@ -35,6 +35,7 @@ function render ({ read = false } = {}) {
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
+      olderUnreadEntries: () => [],
       isEntryRead: () => read
     }
   }

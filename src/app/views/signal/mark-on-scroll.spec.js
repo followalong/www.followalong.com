@@ -51,6 +51,7 @@ function render ({ scrollRead = { on: true } } = {}) {
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
+      olderUnreadEntries: () => [],
       cardsForIdentityForSignal: () => []
     }
   }

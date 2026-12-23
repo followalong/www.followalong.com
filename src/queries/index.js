@@ -823,6 +823,12 @@ class Queries {
     return entries.filter((entry) => !this.isEntryRead(entry))
   }
 
+  // Unread entries published before the chosen one, for Mark older as read.
+  olderUnreadEntries (entries, entry) {
+    const time = this.dateForEntry(entry).getTime()
+    return this.unreadEntries(entries).filter((e) => this.dateForEntry(e).getTime() < time)
+  }
+
   // Unread first, then newest first. Decorated so each entry's date is derived
   // once rather than on both sides of every comparison.
   sortEntries (entries) {

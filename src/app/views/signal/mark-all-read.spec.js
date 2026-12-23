@@ -6,7 +6,7 @@ vi.mock('pulltorefreshjs', () => ({ default: { init () {}, destroyAll () {} } })
 
 const leaked = []
 
-function render (signal = 'home') {
+function render (signal = 'home', older = []) {
   const entries = [{ id: 1 }, { id: 2 }]
   const changed = [{ id: 2 }]
   const commands = {
@@ -27,7 +27,8 @@ function render (signal = 'home') {
       storyAddonForIdentity: () => null,
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
-      signalHasCards: () => false
+      signalHasCards: () => false,
+      olderUnreadEntries: vi.fn(() => older)
     }
   }
   const wrapper = mount(Signal, {
@@ -71,4 +72,21 @@ test('the Home view from the earlier test removed its keydown listener', () => {
   expect(remove.mock.calls.some(([type, fn]) => type === 'keydown' && fn === handler)).toBe(true)
   add.mockRestore()
   remove.mockRestore()
+})
+
+test('a row menu marks only the older unread entries read, and Undo marks them back', async () => {
+  const older = [{ id: 2 }]
+  const { wrapper, commands } = render('home', older)
+
+  await wrapper.get('button[aria-label="More actions"]').trigger('click')
+  await wrapper.get('button[aria-label="Mark older as read"]').trigger('click')
+
+  expect(commands.markEntriesAsReadForIdentity).toHaveBeenCalledWith({}, older)
+  await wrapper.get('[data-undo-toast] button').trigger('click')
+  expect(commands.markStoryAsUnreadForIdentity).toHaveBeenCalledWith({}, [{ id: 2 }])
+})
+
+test('a row hides the menu when no older unread entry exists', async () => {
+  const { wrapper } = render('home', [])
+  expect(wrapper.find('button[aria-label="More actions"]').exists()).toBe(false)
 })
