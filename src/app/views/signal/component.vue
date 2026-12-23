@@ -278,7 +278,7 @@ const SHORTCUTS = [
   [['G'], 'Last entry'],
   [['o', 'Enter'], 'Open entry'],
   [['v'], 'Open original'],
-  [['s'], 'Save entry'],
+  [['s'], 'Save entry (also in the reader)'],
   [['m'], 'Mark entry read or unread'],
   [['Shift+A'], 'Mark all as read'],
   [['/'], 'Search'],
@@ -552,7 +552,7 @@ export default {
       // Only the selected row's own reader: j and k read on into the next row.
       const reading = dialogs.length === 1 && this.selectedElement()?.contains(dialog)
 
-      if (dialog && !(reading && (event.key === 'j' || event.key === 'k' || event.key === 'G'))) return
+      if (dialog && !(reading && ['j', 'k', 'G', 's'].includes(event.key))) return
 
       if (event.key === 'j' || event.key === 'k' || event.key === 'g' || event.key === 'G') {
         const was = this.selected

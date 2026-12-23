@@ -124,6 +124,33 @@ test('j in an input or with another dialog open does not move the reader', async
   expect(selected()).toEqual(['1'])
 })
 
+test('s inside the reader saves and unsaves the entry, and the reader stays open', async () => {
+  render()
+  await press('j')
+  await press('o')
+  await settle()
+  const star = () => document.querySelector('[data-selected="true"] [aria-label$="ave"]').getAttribute('aria-label')
+
+  await press('s')
+  expect(star()).toBe('Unsave')
+  expect(readers()).toEqual(['1'])
+
+  await press('s')
+  expect(star()).toBe('Save')
+  expect(readers()).toEqual(['1'])
+
+  const dialog = document.body.appendChild(document.createElement('dialog'))
+  dialog.setAttribute('open', '')
+  await press('s')
+  expect(star()).toBe('Save')
+})
+
+test('the ? sheet says s also works in the reader', async () => {
+  render()
+  await press('?')
+  expect(document.body.textContent).toContain('Save entry (also in the reader)')
+})
+
 test('j selects the next entry and k the previous, and both stop at the ends', async () => {
   render()
   expect(selected()).toEqual([])
