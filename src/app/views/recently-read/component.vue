@@ -16,7 +16,15 @@
     </div>
 
     <EmptyState v-else>
-      Nothing read yet.
+      {{ emptyText }}
+      <template #action>
+        <router-link
+          to="/"
+          class="text-primary font-semibold"
+        >
+          Go to Home
+        </router-link>
+      </template>
     </EmptyState>
   </PageBody>
 </template>
@@ -36,6 +44,12 @@ export default {
   computed: {
     entries () {
       return this.app.queries.recentlyReadForIdentity(this.identity)
+    },
+
+    emptyText () {
+      return this.app.scrollRead.on
+        ? 'Articles you open or scroll past on Home show up here, newest first.'
+        : 'Articles you open on Home show up here, newest first.'
     }
   }
 }

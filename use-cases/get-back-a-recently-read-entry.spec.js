@@ -57,11 +57,28 @@ describe('Get back a recently read entry', () => {
     expect(app.find('[aria-label="Mark as read new"]').exists()).toEqual(true)
   })
 
-  story('says so when nothing is read', async () => {
-    app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
-    await app.vm.$router.push('/recently-read')
-    await app.wait()
+  describe('when nothing is read', () => {
+    const open = async () => {
+      app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
+      await app.vm.$router.push('/recently-read')
+      await app.wait()
+    }
 
-    expect(app.text()).toContain('Nothing read yet.')
+    afterEach(() => localStorage.clear())
+
+    story('says what shows up here and links back to Home', async () => {
+      await open()
+
+      expect(app.text()).toContain('Articles you open or scroll past on Home show up here, newest first.')
+      expect(app.find('[data-empty-state] a[href="/"]').text()).toEqual('Go to Home')
+    })
+
+    story('leaves out scrolling when mark-read-on-scroll is off', async () => {
+      localStorage.setItem('follow-along-scroll-read', 'off')
+      await open()
+
+      expect(app.text()).toContain('Articles you open on Home show up here, newest first.')
+      expect(app.text()).not.toContain('scroll past')
+    })
   })
 })
