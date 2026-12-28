@@ -39,6 +39,17 @@ describe('tabTitleForIdentity', () => {
     expect(queries.tabTitleForIdentity(identity)).toEqual('(2) Follow Along')
   })
 
+  test('leaves out unread entries from paused feeds', () => {
+    commands.addFeedToIdentity(identity, 'https://b.example/feed', { title: 'B' }, items(2).map((i) => ({ ...i, guid: `b${i.guid}` })))
+    expect(queries.tabTitleForIdentity(identity)).toEqual('(5) Follow Along')
+
+    const paused = queries.allFeedsForIdentity(identity).find((feed) => feed.url === 'https://b.example/feed')
+    commands.pauseFeedForIdentity(identity, paused)
+
+    expect(queries.unreadHomeCountForIdentity(identity)).toEqual(3)
+    expect(queries.tabTitleForIdentity(identity)).toEqual('(3) Follow Along')
+  })
+
   test('shows the plain name with no identity', () => {
     expect(queries.tabTitleForIdentity(null)).toEqual('Follow Along')
   })

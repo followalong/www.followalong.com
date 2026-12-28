@@ -345,16 +345,19 @@ class Queries {
   }
 
   // Unlike the Unread badge, the tab title and the app icon leave out what
-  // Mute Words hides.
+  // Mute Words hides and what paused feeds hold.
   unreadHomeCountForIdentity (identity) {
     if (!identity) return 0
 
     return this._memo(identity, 'unreadHome', () => {
       const home = this.signalForIdentity(identity, 'home')
+      const paused = new Set(this.allFeedsForIdentity(identity)
+        .filter((feed) => this.isFeedPaused(feed))
+        .map((feed) => feed.id))
 
       return this.filterMutedEntries(identity, this.entriesForSignal(identity, home))
-        .filter((entry) => !this.isEntryRead(entry)).length
-    }, ['entries', 'signals', 'addons'])
+        .filter((entry) => !paused.has(entry.feedId) && !this.isEntryRead(entry)).length
+    }, ['entries', 'signals', 'addons', 'feeds'])
   }
 
   tabTitleForIdentity (identity) {
