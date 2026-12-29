@@ -418,7 +418,7 @@ export default {
     listKey () {
       this.limit = LIMIT
       this.selected = -1
-      this.seen = new WeakSet()
+      this.scrollPastAt = new WeakMap()
       this.app.commands.showNewEntries(this.identity)
       this.app.commands.scrollToTop()
     },
@@ -431,8 +431,7 @@ export default {
   },
 
   created () {
-    // Cards seen on screen in this list; only they mark read when they leave.
-    this.seen = new WeakSet()
+    this.scrollPastAt = new WeakMap()
     this.itemOf = new WeakMap()
     this.lastScrollY = window.scrollY
     this.jumped = false
@@ -522,11 +521,17 @@ export default {
       if (!this.app.scrollRead.on) return
 
       records.forEach(({ target, isIntersecting, boundingClientRect, rootBounds }) => {
-        if (isIntersecting) return this.seen.add(target)
-        if (!this.seen.has(target) || this.jumped) return
+        if (!rootBounds) return
+        if (isIntersecting) {
+          // A layout shift can move the card without covering this scroll distance.
+          this.scrollPastAt.set(target, this.lastScrollY + boundingClientRect.bottom - rootBounds.top)
+          return
+        }
+        const scrollPastAt = this.scrollPastAt.get(target)
+        this.scrollPastAt.delete(target)
+        if (scrollPastAt === undefined || this.lastScrollY < scrollPastAt || this.jumped) return
         if (boundingClientRect.bottom > rootBounds.top) return
 
-        this.seen.delete(target)
         const item = this.itemOf.get(target)
 
         if (this.app.queries.unreadEntries(item).length) {
