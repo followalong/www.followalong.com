@@ -514,7 +514,7 @@ test('opening the 20th entry selects it, keeps the list, and j goes on from it',
   expect(selected()).toEqual(['21'])
 })
 
-test('Shift+A marks all read with Undo, but not as a lowercase a, in an input or with nothing unread', async () => {
+test('Shift+A requires Shift and unread entries, ignores inputs, and offers Undo', async () => {
   render()
   const app = wrapper.props('app')
   let unread = 3
@@ -526,6 +526,11 @@ test('Shift+A marks all read with Undo, but not as a lowercase a, in an input or
   const input = document.body.appendChild(document.createElement('input'))
   await press('A', input, { shiftKey: true })
   expect(app.commands.markEntriesAsReadForIdentity).not.toHaveBeenCalled()
+
+  await press('A', window, { shiftKey: false })
+  expect(unread).toBe(3)
+  expect(app.commands.markEntriesAsReadForIdentity).not.toHaveBeenCalled()
+  expect(undo()).toBe(false)
 
   await press('A', window, { shiftKey: true })
   expect(app.commands.markEntriesAsReadForIdentity).toHaveBeenCalledWith(wrapper.props('identity'), wrapper.vm.entries)
@@ -557,7 +562,7 @@ async function keyOn (key) {
   app.openSearch = () => {}
   wrapper.vm.selected = 0
   await wrapper.vm.$nextTick()
-  const handled = wrapper.vm.readByKey({ key, target: document.body, preventDefault () {} }) === true
+  const handled = wrapper.vm.readByKey({ key, shiftKey: key === 'A', target: document.body, preventDefault () {} }) === true
   await wrapper.vm.$nextTick()
   wrapper.unmount()
   wrapper = null

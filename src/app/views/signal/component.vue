@@ -679,7 +679,7 @@ export default {
         this.refresh()
       } else if (event.key === 'h') {
         this.$router.push('/recently-read')
-      } else if (event.key === 'A' && this.app.queries.unreadEntriesForSignalLength(this.identity, this.signal)) {
+      } else if (event.key === 'A' && event.shiftKey && this.app.queries.unreadEntriesForSignalLength(this.identity, this.signal)) {
         this.markAllRead()
       } else {
         return false
