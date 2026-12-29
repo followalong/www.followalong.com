@@ -1,4 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
+
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import Signal from './component.vue'
 
@@ -12,11 +14,12 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
-function render ({ read = false, saved = false, signal = 'home' } = {}) {
-  const entry = { id: 1 }
+function render ({ read = false, saved = false, signal = 'home', entries = [{ id: 1 }] } = {}) {
+  const [entry] = entries
+  const readEntries = new Set(read ? [entry.id] : [])
   const commands = {
-    markEntryAsReadForIdentity: vi.fn(),
-    markEntryAsUnreadForIdentity: vi.fn(),
+    markEntryAsReadForIdentity: vi.fn((_, entry) => { readEntries.add(entry.id) }),
+    markEntryAsUnreadForIdentity: vi.fn((_, entry) => { readEntries.delete(entry.id) }),
     saveEntryForIdentity: vi.fn(() => { saved = true }),
     unsaveEntryForIdentity: vi.fn(() => { saved = false }),
     markEntriesAsReadForIdentity: vi.fn(() => []),
@@ -28,7 +31,7 @@ function render ({ read = false, saved = false, signal = 'home' } = {}) {
     commands,
     queries: {
       signalForIdentity: () => ({}),
-      entriesForSignal: () => [entry],
+      entriesForSignal: () => entries,
       savedEntriesForIdentity: () => [entry],
       unreadEntriesForSignalLength: () => 1,
       filterNonNewEntries: (_, e) => e,
@@ -39,7 +42,7 @@ function render ({ read = false, saved = false, signal = 'home' } = {}) {
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
       olderUnreadEntries: () => [],
-      isEntryRead: () => read,
+      isEntryRead: entry => readEntries.has(entry.id),
       isEntrySaved: () => saved
     }
   }
@@ -71,6 +74,39 @@ test('a right swipe past the threshold marks an unread entry read, and Undo mark
   await flushPromises()
   expect(commands.markEntryAsUnreadForIdentity).toHaveBeenCalledWith({}, entry)
   expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)
+})
+
+test.each(['undo', 'expire'])('consecutive read swipes give the latest toast five seconds to %s', async action => {
+  const entries = [{ id: 1 }, { id: 2 }]
+  vi.useFakeTimers()
+  const { wrapper, queries } = render({ entries })
+  try {
+    const [first, second] = wrapper.findAll('[data-swipe-row]')
+    await drag(first, WIDTH * 0.4)
+    vi.advanceTimersByTime(4000)
+    await drag(second, WIDTH * 0.4)
+    expect(entries.map(queries.isEntryRead)).toEqual([true, true])
+
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+    expect(wrapper.get('[data-undo-toast]').text()).toContain('Marked as read')
+
+    if (action === 'undo') {
+      await wrapper.get('[data-undo-toast] button').trigger('click')
+      expect(entries.map(queries.isEntryRead)).toEqual([true, false])
+    } else {
+      vi.advanceTimersByTime(2999)
+      await nextTick()
+      expect(wrapper.find('[data-undo-toast]').exists()).toBe(true)
+      vi.advanceTimersByTime(1)
+      await nextTick()
+      expect(entries.map(queries.isEntryRead)).toEqual([true, true])
+    }
+    expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+    vi.useRealTimers()
+  }
 })
 
 test.each([
