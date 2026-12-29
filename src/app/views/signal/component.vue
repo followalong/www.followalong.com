@@ -275,6 +275,7 @@ const SHORTCUTS = [
   [['j'], 'Next entry (also in the reader)'],
   [['k'], 'Previous entry (also in the reader)'],
   [['g'], 'Go to the first entry'],
+  [['G'], 'Last entry'],
   [['o', 'Enter'], 'Open entry'],
   [['v'], 'Open original'],
   [['s'], 'Save entry'],
@@ -546,11 +547,11 @@ export default {
       // Only the selected row's own reader: j and k read on into the next row.
       const reading = dialogs.length === 1 && this.selectedElement()?.contains(dialog)
 
-      if (dialog && !(reading && (event.key === 'j' || event.key === 'k'))) return
+      if (dialog && !(reading && (event.key === 'j' || event.key === 'k' || event.key === 'G'))) return
 
-      if (event.key === 'j' || event.key === 'k' || event.key === 'g') {
+      if (event.key === 'j' || event.key === 'k' || event.key === 'g' || event.key === 'G') {
         const was = this.selected
-        const next = event.key === 'g' ? 0 : was + (event.key === 'j' ? 1 : -1)
+        const next = event.key === 'g' ? 0 : event.key === 'G' ? this.shownItems.length - 1 : was + (event.key === 'j' ? 1 : -1)
 
         if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
         this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
