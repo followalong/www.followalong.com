@@ -369,7 +369,6 @@
           type="submit"
           form="rename-identity"
           class="flex-1"
-          @click="renameIdentity"
         >
           Save
         </Button>
