@@ -61,11 +61,11 @@
       />
       <ListRow
         v-if="app.appBadge.available"
-        title="Unread count on app icon"
+        title="Show unread count on app icon"
         :meta="badgeMeta"
         wrap-meta
         action
-        aria-label="Unread count on app icon"
+        aria-label="Show unread count on app icon"
         data-app-badge
         @click="toggleBadge"
       >

@@ -329,12 +329,12 @@ export default {
       type: Object,
       default: () => (window.__TAURI__ && window.__TAURI__.storekit) || null
     },
-    // The iOS app icon's unread number. Only the iOS build has storekit, so
-    // only it gets the native call.
+    // Only the iOS build has StoreKit and the native badge commands.
     appBadge: {
       type: Object,
       default: () => new AppBadge({
         invoke: window.__TAURI__ && window.__TAURI__.storekit ? window.__TAURI__.core.invoke : null,
+        browser: window.navigator,
         storage: window.localStorage
       })
     },

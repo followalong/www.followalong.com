@@ -1,17 +1,16 @@
-// The iOS app icon's number: the Home unread count, the one the tab title
-// shows. It stays on this device and is off until the reader turns it on;
-// iOS asks for permission then, and only once. 'denied' remembers a no, so
-// the app does not ask again.
+// The app icon uses the same unread count as the tab title.
 const KEY = 'follow-along-app-badge'
 
 export default class AppBadge {
-  constructor ({ invoke, storage }) {
+  constructor ({ invoke, browser, storage }) {
     this.invoke = invoke
+    this.browser = browser
     this.storage = storage
   }
 
   get available () {
-    return !!this.invoke
+    return !!this.invoke ||
+      (typeof this.browser?.setAppBadge === 'function' && typeof this.browser?.clearAppBadge === 'function')
   }
 
   get on () {
@@ -19,14 +18,14 @@ export default class AppBadge {
   }
 
   get denied () {
-    return this.storage.getItem(KEY) === 'denied'
+    return !!this.invoke && this.storage.getItem(KEY) === 'denied'
   }
 
   // Answers whether the badge is on now.
   async turnOn () {
     if (!this.available || this.denied) return false
 
-    const granted = await this.invoke('allow_badge').catch(() => false)
+    const granted = !this.invoke || await this.invoke('allow_badge').catch(() => false)
 
     this.storage.setItem(KEY, granted ? 'on' : 'denied')
 
@@ -39,9 +38,18 @@ export default class AppBadge {
     return this.show(0)
   }
 
-  show (count) {
-    if (!this.available) return Promise.resolve()
+  async show (count) {
+    if (!this.available) return
 
-    return this.invoke('set_badge', { count: this.on ? count : 0 }).catch(() => {})
+    const unread = this.on ? count : 0
+    try {
+      if (this.invoke) {
+        await this.invoke('set_badge', { count: unread })
+      } else if (unread > 0) {
+        await this.browser.setAppBadge(unread)
+      } else {
+        await this.browser.clearAppBadge()
+      }
+    } catch {}
   }
 }

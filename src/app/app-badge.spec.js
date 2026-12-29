@@ -92,3 +92,66 @@ describe('the app icon badge', () => {
     expect(await web.turnOn()).toEqual(false)
   })
 })
+
+describe('the browser app icon badge', () => {
+  let browser, storage, badge
+
+  beforeEach(() => {
+    browser = {
+      setAppBadge: vi.fn(async () => {}),
+      clearAppBadge: vi.fn(async () => {})
+    }
+    storage = memory()
+    badge = new AppBadge({ browser, storage })
+  })
+
+  test('clears while off, follows counts after opt-in and refresh, and clears at zero or on opt-out', async () => {
+    expect(badge.available).toBe(true)
+    await badge.show(4)
+    expect(browser.clearAppBadge).toHaveBeenCalledTimes(1)
+    expect(browser.setAppBadge).not.toHaveBeenCalled()
+
+    expect(await badge.turnOn()).toBe(true)
+    await badge.show(4)
+    badge = new AppBadge({ browser, storage })
+    await badge.show(3)
+    expect(browser.setAppBadge.mock.calls).toEqual([[4], [3]])
+    expect(browser.setAppBadge.mock.instances).toEqual([browser, browser])
+
+    await badge.show(0)
+    expect(browser.clearAppBadge).toHaveBeenCalledTimes(2)
+    await badge.turnOff()
+    expect(browser.clearAppBadge).toHaveBeenCalledTimes(3)
+    expect(browser.clearAppBadge.mock.instances).toEqual([browser, browser, browser])
+    expect(badge.on).toBe(false)
+  })
+
+  test.each(['setAppBadge', 'clearAppBadge'])('does nothing without %s', async (method) => {
+    delete browser[method]
+    expect(badge.available).toBe(false)
+    expect(await badge.turnOn()).toBe(false)
+    await badge.show(3)
+    expect(Object.values(browser)[0]).not.toHaveBeenCalled()
+  })
+
+  test('contains rejected badge calls', async () => {
+    browser.setAppBadge.mockRejectedValue(new Error('set failed'))
+    browser.clearAppBadge.mockRejectedValue(new Error('clear failed'))
+    await badge.turnOn()
+    await expect(badge.show(3)).resolves.toBeUndefined()
+    await expect(badge.turnOff()).resolves.toBeUndefined()
+    expect(browser.setAppBadge).toHaveBeenCalledWith(3)
+    expect(browser.clearAppBadge).toHaveBeenCalled()
+  })
+
+  test('prefers the native badge when both APIs exist', async () => {
+    const invoke = vi.fn(async () => true)
+    badge = new AppBadge({ invoke, browser, storage })
+    await badge.turnOn()
+    await badge.show(4)
+    await badge.turnOff()
+    expect(invoke.mock.calls).toEqual([['allow_badge'], ['set_badge', { count: 4 }], ['set_badge', { count: 0 }]])
+    expect(browser.setAppBadge).not.toHaveBeenCalled()
+    expect(browser.clearAppBadge).not.toHaveBeenCalled()
+  })
+})
