@@ -44,6 +44,14 @@ describe('Get back a recently read entry', () => {
     expect(app.text()).not.toMatch(/Read (just now|\d+ min ago)/)
   })
 
+  story('h on Home opens the list', async () => {
+    await app.click('[aria-label="Mark as read new"]')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }))
+    await app.wait()
+
+    expect(titles(app)).toEqual(['Passed by mistake', 'Read long ago'])
+  })
+
   story('Mark unread puts the entry back on Home', async () => {
     await app.click('[aria-label="Mark as read new"]')
     await app.click('[aria-label="Recently read"]')

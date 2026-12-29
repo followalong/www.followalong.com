@@ -337,6 +337,7 @@ const SHORTCUTS = [
   [['Shift+A'], 'Mark all as read'],
   [['/'], 'Search'],
   [['r'], 'Refresh'],
+  [['h'], 'Recently read'],
   [['?'], 'Show these shortcuts']
 ]
 
@@ -676,6 +677,8 @@ export default {
         if (link) openPage(link)
       } else if (event.key === 'r') {
         this.refresh()
+      } else if (event.key === 'h') {
+        this.$router.push('/recently-read')
       } else if (event.key === 'A' && this.app.queries.unreadEntriesForSignalLength(this.identity, this.signal)) {
         this.markAllRead()
       }

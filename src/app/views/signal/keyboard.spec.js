@@ -46,7 +46,7 @@ function render ({ signal = 'home', count = 3, link = (e) => `https://example.co
     props: { app, identity: {} },
     global: {
       stubs: { FeedEntry, StoryCard: true, 'router-link': true },
-      mocks: { $route: { params: { signal } } }
+      mocks: { $route: { params: { signal } }, $router: { push: vi.fn() } }
     }
   })
   return wrapper
@@ -322,7 +322,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'g', 'G', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'g', 'G', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', 'h', '?'])
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()
@@ -424,4 +424,16 @@ test('Shift+A marks all read with Undo, but not as a lowercase a, in an input or
   await press('A', window, { shiftKey: true })
   expect(app.commands.markEntriesAsReadForIdentity).toHaveBeenCalledTimes(1)
   expect(undo()).toBe(true)
+})
+
+test('h opens Recently read, but not in an input, with Cmd, or off Home', async () => {
+  render()
+  const input = document.body.appendChild(document.createElement('input'))
+  input.type = 'search'
+  await press('h', input)
+  await press('h', window, { metaKey: true })
+  expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+
+  await press('h')
+  expect(wrapper.vm.$router.push).toHaveBeenCalledWith('/recently-read')
 })
