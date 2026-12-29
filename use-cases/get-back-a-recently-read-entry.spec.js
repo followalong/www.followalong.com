@@ -65,6 +65,59 @@ describe('Get back a recently read entry', () => {
     expect(app.find('[aria-label="Mark as read Passed by mistake"]').exists()).toEqual(true)
   })
 
+  describe('older entries', () => {
+    const button = 'button[data-show-older-entries]'
+
+    const open = async (count, tie = false) => {
+      const entries = Array.from({ length: count }, (_, index) => {
+        const data = { guid: `batch-${index}`, title: `Batch ${index}`, content: '<p>Article text</p>' }
+        const time = 1000 - (tie && index === 50 ? 49 : index)
+        return `${10 + index}/entries/batch-${index}/create/v2.1 ${JSON.stringify({ feedId: '543', data })}
+${time}/entries/batch-${index}/markRead/v2.1`
+      }).join('\n')
+      const base = seed.split('\n').slice(0, 4).join('\n')
+      app = await mountApp({ state: { abc123: { config: {}, data: `${base}\n${entries}` } } })
+      await app.click('[aria-label="Recently read"]')
+    }
+
+    const batchTitles = (count) => Array.from({ length: count }, (_, index) => `Batch ${index}`)
+
+    story('has no button when exactly 50 entries are read', async () => {
+      await open(50)
+      expect(titles(app)).toEqual(batchTitles(50))
+      expect(app.find(button).exists()).toBe(false)
+    })
+
+    story('reveals the 51st entry and keeps its actions available', async () => {
+      await open(51)
+      const expected = batchTitles(51)
+      expect(titles(app)).toEqual(expected.slice(0, 50))
+      expect(app.find(button).text()).toBe('Show older entries')
+      await app.click(button)
+      expect(titles(app)).toEqual(expected)
+      expect(app.find(button).exists()).toBe(false)
+
+      await app.click('[aria-label="Read Batch 50"]')
+      expect(app.find('[role="dialog"]').text()).toContain('Article text')
+      await app.click('[aria-label="Mark as unread Batch 50"]')
+      expect(titles(app)).toEqual(expected.slice(0, 50))
+      await app.vm.$router.push('/')
+      await app.wait()
+      expect(titles(app)).toContain('Batch 50')
+    })
+
+    story('reveals 50 at a time and preserves tied read times at a batch boundary', async () => {
+      await open(102, true)
+      const expected = batchTitles(102)
+      expect(titles(app)).toEqual(expected.slice(0, 50))
+      await app.click(button)
+      expect(titles(app)).toEqual(expected.slice(0, 100))
+      await app.click(button)
+      expect(titles(app)).toEqual(expected)
+      expect(app.find(button).exists()).toBe(false)
+    })
+  })
+
   describe('when nothing is read', () => {
     const open = async () => {
       app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
