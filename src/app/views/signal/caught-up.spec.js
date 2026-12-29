@@ -31,11 +31,11 @@ function render ({ feeds, cards = [] }) {
   })
 }
 
-test('caught up says when the feeds were last checked, by the latest check', () => {
+test('caught up identifies the most recent check among followed feeds', () => {
   const minutes = (n) => Date.now() - n * 60 * 1000
   const wrapper = render({ feeds: [{ updatedAt: minutes(40) }, { updatedAt: minutes(3) }, {}] })
   expect(wrapper.text()).toContain("You're all caught up!")
-  expect(wrapper.get('[data-last-checked]').text()).toBe('Checked your feeds 3 min ago.')
+  expect(wrapper.get('[data-last-checked]').text()).toBe('Most recent feed check: 3 min ago.')
 })
 
 test('caught up with no check says only that', () => {

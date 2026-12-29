@@ -242,7 +242,7 @@
         data-last-checked
         class="mt-2 block text-meta text-ink-muted"
       >
-        Checked your feeds {{ lastChecked }}.
+        Most recent feed check: {{ lastChecked }}.
       </span>
     </EmptyState>
 
