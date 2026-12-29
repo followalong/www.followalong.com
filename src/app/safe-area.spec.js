@@ -17,8 +17,20 @@ const classesOf = (file, marker) => {
 // edge keeps its own content out of them. jsdom measures nothing: this pins
 // the names, and the simulator proves the pixels.
 describe('the safe areas', () => {
-  it('lets the page reach the edges of the screen, so the insets are real', () => {
-    expect(read('../../index.html')).toMatch(/<meta name='viewport' content="[^"]*viewport-fit=cover/)
+  it('permits zoom and preserves the mobile viewport and safe areas', () => {
+    const page = new DOMParser().parseFromString(read('../../index.html'), 'text/html')
+    const viewports = page.querySelectorAll('meta[name="viewport" i]')
+    expect(viewports).toHaveLength(1)
+
+    const directives = viewports[0].content.toLowerCase().split(/[,;]/)
+      .map((directive) => directive.split('=').map((part) => part.trim()))
+
+    expect(directives.filter(([name]) => name === 'width')).toEqual([['width', 'device-width']])
+    expect(directives.filter(([name]) => name === 'initial-scale')).toEqual([['initial-scale', '1.0']])
+    expect(directives.filter(([name]) => name === 'viewport-fit')).toEqual([['viewport-fit', 'cover']])
+    expect(directives.filter(([name]) => ['minimum-scale', 'maximum-scale'].includes(name))).toEqual([])
+    expect(directives).not.toContainEqual(['user-scalable', 'no'])
+    expect(directives).not.toContainEqual(['user-scalable', '0'])
   })
 
   it('names the insets once, and grows a gap into one without stacking the two', () => {
