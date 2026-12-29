@@ -63,8 +63,11 @@ describe('Sheet', () => {
   test('closes on escape', async () => {
     const wrapper = sheet()
 
-    await wrapper.get('[data-sheet-scrim]').trigger('keydown', { key: 'Escape' })
+    const cancel = new Event('cancel', { cancelable: true })
+    wrapper.get('dialog').element.dispatchEvent(cancel)
+    await wrapper.vm.$nextTick()
 
+    expect(cancel.defaultPrevented).toBe(true)
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
@@ -88,12 +91,17 @@ describe('Sheet', () => {
   // A feed page mounts a closed sheet per card, and the shell keeps one of its
   // own. Whoever is last to close must not hand the page back while another is
   // still open, and a closed one must not hand back a page it never took.
-  test('leaves the page held while another sheet is still open', () => {
+  test('leaves the page held while another sheet is still open', async () => {
     const first = sheet()
+    await first.vm.$nextTick()
     const second = sheet()
+    await second.vm.$nextTick()
+
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(2)
 
     second.unmount()
 
+    expect(first.get('dialog').element.open).toBe(true)
     expect(document.body.style.overflow).toEqual('hidden')
 
     first.unmount()
@@ -136,13 +144,32 @@ describe('Sheet', () => {
     expect(wrapper.get('[data-sheet]').element.contains(document.activeElement)).toBe(true)
   })
 
-  test('closes on escape from anywhere, not just the scrim', async () => {
-    const wrapper = sheet()
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  test('wraps Tab in both directions and includes links added after opening', async () => {
+    const wrapper = sheet({ slots: { default: '<p>Loading</p>' } })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    const close = wrapper.get('[data-sheet-close]').element
+    const content = wrapper.get('p').element
+    content.innerHTML = '<a href="#article">Article link</a><button>Save</button><button disabled>Disabled</button><button hidden>Hidden</button>'
+    const link = content.querySelector('a')
+    const save = content.querySelector('button')
+    for (const stop of [close, link, save]) stop.getClientRects = () => [{ width: 1, height: 1 }]
+
+    const tab = (shiftKey) => {
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
+      document.activeElement.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    }
+
+    expect(document.activeElement).toBe(close)
+    tab(false)
+    expect(document.activeElement).toBe(link)
+    tab(true)
+    expect(document.activeElement).toBe(close)
+    tab(true)
+    expect(document.activeElement).toBe(save)
+    tab(false)
+    expect(document.activeElement).toBe(close)
   })
 
   describe('swiping the handle down', () => {

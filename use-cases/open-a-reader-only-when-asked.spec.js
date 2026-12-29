@@ -49,7 +49,7 @@ describe('Open a reader only when asked', () => {
     expect(document.activeElement).toBe(app.get('[data-sheet-close]').element)
     expect(app.find('[aria-label="Mark as read Entry 4"]').exists()).toBe(true)
 
-    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    app.get('dialog[open]').element.dispatchEvent(new Event('cancel', { cancelable: true }))
     await app.wait()
 
     expect(app.find('[data-sheet]').exists()).toBe(false)

@@ -143,6 +143,25 @@ test('Skip loads the next Home page and closes on the final entry', async () => 
   expect(wrapper.get('[data-selected="true"] h2').text()).toBe('Entry 5')
 })
 
+test('j and k keep focus in the active article dialog', async () => {
+  render({ realReader: true })
+  await clickReaderControl('[data-read-cue]')
+  expect(sheetTitle()).toBe('Entry 1')
+
+  for (const [key, title] of [['j', 'Entry 2'], ['k', 'Entry 1']]) {
+    await press(key, document.activeElement)
+    await settle()
+
+    const dialogs = document.querySelectorAll('dialog[open]')
+    expect(dialogs).toHaveLength(1)
+    expect(dialogs[0].getAttribute('aria-label')).toBe(title)
+    expect(document.activeElement).toBe(dialogs[0].querySelector('[data-sheet-close]'))
+  }
+
+  await clickReaderControl('[data-sheet-close]')
+  expect(document.activeElement).toBe(wrapper.get('[data-selected="true"] [data-read-cue]').element)
+})
+
 test('Skip closes a feed preview reader', async () => {
   render({ realReader: true })
   const app = wrapper.vm.app
@@ -414,7 +433,8 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   await press('?')
   expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(SHORTCUTS.flatMap(([keys]) => keys))
 
-  await press('Escape', document.body)
+  sheet().dispatchEvent(new Event('cancel', { cancelable: true }))
+  await wrapper.vm.$nextTick()
   expect(sheet()).toBeNull()
 
   await press('?')

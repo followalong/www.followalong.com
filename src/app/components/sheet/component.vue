@@ -11,11 +11,16 @@
     leave-active-class="transition duration-150 ease-in"
     leave-to-class="opacity-0"
   >
-    <div
+    <dialog
       v-if="open"
+      ref="dialog"
       data-sheet-scrim
-      class="fixed inset-0 mx-auto w-full max-w-app z-50 bg-chrome/70 flex flex-col justify-end"
+      role="dialog"
+      :aria-label="title"
+      class="fixed inset-0 my-0 mx-auto h-full max-h-none w-full max-w-app border-0 p-0 z-50 bg-chrome/70 text-inherit backdrop:bg-transparent flex flex-col justify-end"
+      @cancel.prevent="$emit('close')"
       @click.self="$emit('close')"
+      @keydown="moveTabFocus"
     >
       <Transition
         appear
@@ -28,9 +33,7 @@
         <section
           ref="sheet"
           data-sheet
-          role="dialog"
-          aria-modal="true"
-          :aria-label="title"
+          tabindex="-1"
           :style="dragStyle"
           :class="`bg-surface-sheet rounded-t-sheet max-h-sheet w-full flex flex-col px-5 pt-3.5 ${$slots.footer ? '' : 'pb-safe-bottom'}`"
         >
@@ -91,7 +94,7 @@
           </div>
         </section>
       </Transition>
-    </div>
+    </dialog>
   </Transition>
 </template>
 
@@ -151,20 +154,20 @@ export default {
         if (value) {
           this.opener = document.activeElement
           this.$nextTick(() => this.takeFocus())
-          document.addEventListener('keydown', this.onKey)
           return
         }
 
-        document.removeEventListener('keydown', this.onKey)
-        this.restoreFocus()
+        this.releaseFocus()
       }
     }
   },
   beforeUnmount () {
     const sheet = this.$refs.sheet
     const main = sheet?.closest('main')
+    const needsFallback = main && sheet.contains(document.activeElement)
 
-    if (main && sheet.contains(document.activeElement)) {
+    this.releaseFocus()
+    if (needsFallback) {
       this.$nextTick(() => {
         if (document.activeElement === document.body) main.focus({ preventScroll: true })
       })
@@ -173,30 +176,52 @@ export default {
   unmounted () {
     this.lockPage(false)
     clearTimeout(this.settleTimer)
-    document.removeEventListener('keydown', this.onKey)
   },
   methods: {
-    // A dialog that does not take focus leaves a keyboard somewhere behind it,
-    // and Escape bound to the scrim only fired if the scrim happened to hold
-    // focus — which it never did.
     takeFocus () {
+      const dialog = this.$refs.dialog
       const sheet = this.$refs.sheet
 
-      if (!sheet) return
+      if (!this.open || !dialog?.isConnected) return
 
-      const first = sheet.querySelector('input, textarea, select, [data-sheet-close]')
-
-      if (first) first.focus()
+      dialog.showModal()
+      const field = sheet.querySelector('input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled)')
+      const first = field?.getClientRects().length ? field : sheet.querySelector('[data-sheet-close]')
+      first.focus({ preventScroll: true })
     },
 
-    restoreFocus () {
-      if (this.opener && this.opener.focus) this.opener.focus()
-
+    releaseFocus () {
+      const dialog = this.$refs.dialog
+      if (dialog?.open) {
+        const hadFocus = dialog.contains(document.activeElement)
+        dialog.close()
+        // The scrim can still fade out after the next reader opens.
+        dialog.setAttribute('inert', '')
+        if (hadFocus && this.opener?.isConnected) this.opener.focus({ preventScroll: true })
+      }
       this.opener = null
     },
 
-    onKey (event) {
-      if (event.key === 'Escape') this.$emit('close')
+    moveTabFocus (event) {
+      if (event.key !== 'Tab' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+
+      const sheet = this.$refs.sheet
+      const stops = Array.from(sheet.querySelectorAll(
+        'a[href], button, input, select, textarea, summary, audio[controls], video[controls], iframe, [tabindex], [contenteditable="true"]'
+      )).filter((element) => element.tabIndex >= 0 &&
+        !element.matches(':disabled') && !element.closest('[inert]') &&
+        element.getClientRects().length && getComputedStyle(element).visibility === 'visible')
+      // Positive tabindex values precede the natural order.
+      stops.sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity))
+
+      // WebKit can skip buttons and links in its default Tab order.
+      event.preventDefault()
+      const index = stops.indexOf(document.activeElement)
+      const next = event.shiftKey
+        ? stops[index - 1] || stops[stops.length - 1]
+        : stops[index + 1] || stops[0]
+      const target = next || sheet
+      target.focus()
     },
 
     startDrag (event) {

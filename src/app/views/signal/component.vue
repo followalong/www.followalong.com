@@ -637,7 +637,7 @@ export default {
         this.shortcutsOpen = false
         return true
       }
-      const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]')]
+      const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]:not(dialog)')]
       const dialog = dialogs[0]
       // Only the selected row's own reader: j and k read on into the next row.
       const reading = dialogs.length === 1 && this.selectedElement()?.contains(dialog)
