@@ -2,10 +2,10 @@ import { mount } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
 import AudioPlayer from './component.vue'
 
-const player = (src) => {
+const player = (src, commands = { keepScreenAwake: vi.fn(), letScreenSleep: vi.fn(), notePlaying: vi.fn() }) => {
   return mount(AudioPlayer, {
     props: {
-      app: { queries: { audioForEntry: () => src, titleForEntry: () => 'An episode' }, commands: { keepScreenAwake: vi.fn(), letScreenSleep: vi.fn(), notePlaying: vi.fn() } },
+      app: { queries: { audioForEntry: () => src, titleForEntry: () => 'An episode' }, commands },
       identity: {},
       entry: { id: '1' }
     }
@@ -13,6 +13,50 @@ const player = (src) => {
 }
 
 describe('AudioPlayer', () => {
+  test.each(['audio', 'source'])('cleans up playback once after an error on %s and can play again', async (target) => {
+    const wrapper = player('https://foo.bar/ep14.mp3')
+    const { app: { commands }, identity } = wrapper.props()
+    const audio = wrapper.get('audio')
+
+    await audio.trigger('play')
+    const [[owner]] = commands.keepScreenAwake.mock.calls
+    await wrapper.get(target).trigger('error')
+    expect(commands.letScreenSleep).toHaveBeenCalledTimes(1)
+    expect(commands.letScreenSleep.mock.calls[0][0]).toBe(owner)
+    expect(commands.notePlaying.mock.calls[1]).toEqual([identity, null, owner])
+    expect(commands.notePlaying.mock.calls[1][2]).toBe(owner)
+
+    await wrapper.get(target).trigger('error')
+    await audio.trigger('pause')
+    expect(commands.letScreenSleep).toHaveBeenCalledTimes(1)
+    expect(commands.notePlaying).toHaveBeenCalledTimes(2)
+
+    await audio.trigger('play')
+    expect(commands.keepScreenAwake).toHaveBeenCalledTimes(2)
+    expect(commands.keepScreenAwake.mock.calls[1][0]).toBe(owner)
+    expect(commands.notePlaying.mock.calls[2]).toEqual([identity, { kind: 'audio', title: 'An episode' }, owner])
+    await wrapper.get(target).trigger('error')
+    wrapper.unmount()
+    expect(commands.letScreenSleep).toHaveBeenCalledTimes(2)
+    expect(commands.notePlaying).toHaveBeenCalledTimes(4)
+  })
+
+  test('leaves another player alone when an error occurs before play', async () => {
+    const active = player('https://foo.bar/ep14.mp3')
+    const { app: { commands }, identity } = active.props()
+    const idle = player('https://foo.bar/ep15.mp3', commands)
+
+    await active.get('audio').trigger('play')
+    const [[owner]] = commands.keepScreenAwake.mock.calls
+    await idle.get('audio').trigger('error')
+    await idle.get('source').trigger('error')
+    idle.unmount()
+
+    expect(commands.letScreenSleep).not.toHaveBeenCalled()
+    expect(commands.notePlaying.mock.calls).toEqual([[identity, { kind: 'audio', title: 'An episode' }, owner]])
+    active.unmount()
+  })
+
   test('plays whatever the entry carries', () => {
     expect(player('https://foo.bar/ep14.mp3').get('audio source').attributes('src'))
       .toEqual('https://foo.bar/ep14.mp3')

@@ -14,8 +14,12 @@
       @play="onPlay"
       @pause="onStop"
       @ended="onStop"
+      @error="onStop"
     >
-      <source :src="src">
+      <source
+        :src="src"
+        @error="onStop"
+      >
     </audio>
   </div>
 </template>
