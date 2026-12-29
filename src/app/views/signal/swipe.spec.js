@@ -12,11 +12,13 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
-function render ({ read = false } = {}) {
+function render ({ read = false, saved = false, signal = 'home' } = {}) {
   const entry = { id: 1 }
   const commands = {
     markEntryAsReadForIdentity: vi.fn(),
     markEntryAsUnreadForIdentity: vi.fn(),
+    saveEntryForIdentity: vi.fn(() => { saved = true }),
+    unsaveEntryForIdentity: vi.fn(() => { saved = false }),
     markEntriesAsReadForIdentity: vi.fn(() => []),
     markStoryAsUnreadForIdentity: vi.fn(),
     showNewEntries () {},
@@ -36,17 +38,18 @@ function render ({ read = false } = {}) {
       feedsForIdentity: () => [{}],
       signalHasCards: () => false,
       olderUnreadEntries: () => [],
-      isEntryRead: () => read
+      isEntryRead: () => read,
+      isEntrySaved: () => saved
     }
   }
   const wrapper = mount(Signal, {
     props: { app, identity: {} },
     global: {
       stubs: { FeedEntry: true, StoryCard: true, 'router-link': true },
-      mocks: { $route: { params: { signal: 'home' } } }
+      mocks: { $route: { params: { signal } } }
     }
   })
-  return { wrapper, commands, entry }
+  return { wrapper, commands, entry, queries: app.queries }
 }
 
 async function drag (row, dx, dy = 0) {
@@ -56,10 +59,10 @@ async function drag (row, dx, dy = 0) {
   await row.trigger('touchend', { changedTouches: [{ clientX: 200 + dx, clientY: 100 + dy }] })
 }
 
-test('a swipe past the threshold marks an unread entry read, and Undo marks it unread', async () => {
+test('a right swipe past the threshold marks an unread entry read, and Undo marks it unread', async () => {
   const { wrapper, commands, entry } = render()
 
-  await drag(wrapper.get('[data-swipe-row]'), -WIDTH * 0.4)
+  await drag(wrapper.get('[data-swipe-row]'), WIDTH * 0.4)
   expect(commands.markEntryAsReadForIdentity).toHaveBeenCalledWith({}, entry)
   expect(wrapper.get('[data-undo-toast]').text()).toContain('Marked as read')
 
@@ -67,6 +70,45 @@ test('a swipe past the threshold marks an unread entry read, and Undo marks it u
   await flushPromises()
   expect(commands.markEntryAsUnreadForIdentity).toHaveBeenCalledWith({}, entry)
   expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)
+})
+
+test.each([
+  [false, 'Saved'],
+  [true, 'Removed from Saved']
+])('a left swipe toggles saved from %s without marking read, and Undo restores it', async (saved, message) => {
+  const { wrapper, commands, entry, queries } = render({ saved })
+
+  await drag(wrapper.get('[data-swipe-row]'), -WIDTH * 0.3)
+  expect(queries.isEntrySaved(entry)).toBe(!saved)
+  expect(wrapper.get('[data-undo-toast]').text()).toContain(message)
+
+  await wrapper.get('[data-undo-toast] button').trigger('click')
+  expect(queries.isEntrySaved(entry)).toBe(saved)
+  expect(commands.saveEntryForIdentity).toHaveBeenCalledWith({}, entry)
+  expect(commands.unsaveEntryForIdentity).toHaveBeenCalledWith({}, entry)
+  expect(commands.markEntryAsReadForIdentity).not.toHaveBeenCalled()
+  expect(commands.markEntryAsUnreadForIdentity).not.toHaveBeenCalled()
+  expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)
+})
+
+test('a left swipe outside Home still toggles read', async () => {
+  const { wrapper, commands, entry } = render({ signal: 'saved' })
+
+  await drag(wrapper.get('[data-swipe-row]'), -WIDTH * 0.4)
+  expect(commands.markEntryAsReadForIdentity).toHaveBeenCalledWith({}, entry)
+  expect(commands.saveEntryForIdentity).not.toHaveBeenCalled()
+})
+
+test.each([[-1, 'Save'], [1, 'Read']])('Home shows %s direction as %s during a swipe', async (direction, label) => {
+  const { wrapper } = render()
+  const row = wrapper.get('[data-swipe-row]')
+
+  await row.trigger('touchstart', { touches: [{ clientX: 150, clientY: 100 }] })
+  await row.trigger('touchmove', { touches: [{ clientX: 150 + direction * 60, clientY: 100 }] })
+  expect(wrapper.get('[data-swipe-cue]').text()).toBe(label)
+
+  await row.trigger('touchend')
+  expect(wrapper.find('[data-swipe-cue]').exists()).toBe(false)
 })
 
 test('a swipe marks a read entry unread, and Undo marks it read', async () => {
@@ -85,8 +127,10 @@ test('a short swipe and a vertical drag change nothing', async () => {
   const row = wrapper.get('[data-swipe-row]')
 
   await drag(row, -WIDTH * 0.2)
+  await drag(row, WIDTH * 0.2)
   await drag(row, -WIDTH * 0.2, WIDTH)
 
+  expect(commands.saveEntryForIdentity).not.toHaveBeenCalled()
   expect(commands.markEntryAsReadForIdentity).not.toHaveBeenCalled()
   expect(commands.markEntryAsUnreadForIdentity).not.toHaveBeenCalled()
   expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)

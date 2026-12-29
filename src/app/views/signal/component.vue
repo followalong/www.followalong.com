@@ -20,7 +20,8 @@
 
     <UndoToast
       v-if="swiped"
-      :message="swiped.wasRead ? 'Marked as unread' : 'Marked as read'"
+      :key="swipeCount"
+      :message="swiped.message"
       @undo="undoSwipe"
       @close="swiped = null"
     />
@@ -120,7 +121,10 @@
         :key="`entry-${item[0].id}`"
         :ref="(el) => watchPassing(el, item)"
         :data-selected="index === selected"
-        :class="index === selected ? 'outline outline-2 -outline-offset-2 outline-primary' : ''"
+        :class="[
+          index === selected && 'outline outline-2 -outline-offset-2 outline-primary',
+          isHome && swipe.id === item[0].id && swipe.dx && 'overflow-clip'
+        ]"
         class="relative"
         @click="selected = index"
       >
@@ -140,7 +144,17 @@
           :entries="item"
         />
         <div
-          v-else
+          v-if="isHome && swipe.id === item[0].id && swipe.dx"
+          aria-hidden="true"
+          data-swipe-cue
+          class="pointer-events-none absolute inset-y-0 flex items-center justify-center overflow-hidden bg-surface text-meta font-semibold text-ink"
+          :class="swipe.dx > 0 ? 'left-0' : 'right-0'"
+          :style="{ width: `${Math.min(Math.abs(swipe.dx), swipe.width)}px` }"
+        >
+          {{ swipe.dx > 0 ? 'Read' : 'Save' }}
+        </div>
+        <div
+          v-if="item.length === 1"
           data-swipe-row
           class="touch-pan-y"
           :class="swipe.id === item[0].id ? '' : 'transition-transform'"
@@ -148,6 +162,7 @@
           @touchstart="swipeStart(item[0], $event)"
           @touchmove="swipeMove"
           @touchend="swipeEnd($event)"
+          @touchcancel="swipe = {}"
           @click.capture="swipeClick"
         >
           <FeedEntry
@@ -313,8 +328,8 @@ export default {
       groupingStories: true,
       // Entries the last Mark all as read changed, for Undo.
       undone: [],
-      // The entry a swipe toggled and whether it was read before, for Undo.
       swiped: null,
+      swipeCount: 0,
       // The row whose menu is open.
       menuFor: null,
       swipe: {},
@@ -670,12 +685,22 @@ export default {
       this.swipe = { suppressClick: axis === 'x' }
       if (axis !== 'x' || Math.abs(dx) < width * SWIPE_THRESHOLD) return
 
-      const wasRead = !!this.app.queries.isEntryRead(entry)
-
-      if (wasRead) this.app.commands.markEntryAsUnreadForIdentity(this.identity, entry)
-      else this.app.commands.markEntryAsReadForIdentity(this.identity, entry)
-
-      this.swiped = { entry, wasRead }
+      const { commands, queries } = this.app
+      let apply, restore, message
+      if (this.isHome && dx < 0) {
+        const wasSaved = queries.isEntrySaved(entry)
+        apply = wasSaved ? 'unsaveEntryForIdentity' : 'saveEntryForIdentity'
+        restore = wasSaved ? 'saveEntryForIdentity' : 'unsaveEntryForIdentity'
+        message = wasSaved ? 'Removed from Saved' : 'Saved'
+      } else {
+        const wasRead = queries.isEntryRead(entry)
+        apply = wasRead ? 'markEntryAsUnreadForIdentity' : 'markEntryAsReadForIdentity'
+        restore = wasRead ? 'markEntryAsReadForIdentity' : 'markEntryAsUnreadForIdentity'
+        message = wasRead ? 'Marked as unread' : 'Marked as read'
+      }
+      commands[apply](this.identity, entry)
+      this.swiped = { entry, restore, message }
+      this.swipeCount++
     },
 
     swipeClick (event) {
@@ -687,11 +712,8 @@ export default {
     },
 
     undoSwipe () {
-      const { entry, wasRead } = this.swiped
-
-      if (wasRead) this.app.commands.markEntryAsReadForIdentity(this.identity, entry)
-      else this.app.commands.markEntryAsUnreadForIdentity(this.identity, entry)
-
+      const { entry, restore } = this.swiped
+      this.app.commands[restore](this.identity, entry)
       this.swiped = null
     },
 
