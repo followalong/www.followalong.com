@@ -36,11 +36,29 @@
     </div>
 
     <div
+      v-if="hasContent"
       class="prose"
       :class="sizeClass"
       :aria-label="`Content for ${entryId}`"
       v-html="content"
     />
+    <div
+      v-else
+      class="prose"
+      :class="sizeClass"
+    >
+      <p>This feed did not include article text.</p>
+      <p v-if="link">
+        <a
+          data-reader-source
+          :href="link"
+          target="_blank"
+        >Open original article</a>
+      </p>
+      <p v-else>
+        The original link is unavailable.
+      </p>
+    </div>
 
     <template #footer>
       <Button
@@ -90,7 +108,7 @@
         Skip →
       </Button>
       <a
-        v-if="link"
+        v-if="link && hasContent"
         data-reader-source
         :href="link"
         target="_blank"
@@ -150,6 +168,9 @@ export default {
     }
   },
   computed: {
+    hasContent () {
+      return Boolean(this.content?.trim())
+    },
     shareLabel () {
       if (this.shareFailed) return 'Retry share'
 
