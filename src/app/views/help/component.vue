@@ -2,6 +2,13 @@
   <PageBody>
     <ArticleCard :parts="PARTS" />
 
+    <Card :padded="false">
+      <ListRow
+        title="Read FollowAlong with the keyboard"
+        to="/help/keyboard"
+      />
+    </Card>
+
     <Card>
       <h2 class="text-card font-bold text-ink">
         Ask us

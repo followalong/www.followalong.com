@@ -224,6 +224,7 @@ const PAGES = {
   '/marketplace': { title: 'Add-ons', back: '/signals/home' },
   '/settings': { title: 'You' },
   '/help': { title: 'Help', back: '/settings' },
+  '/help/keyboard': { title: 'Keyboard guide', back: '/help' },
   '/about': { title: 'About', back: '/settings' },
   '/terms': { title: 'Terms', back: '/settings' },
   '/privacy': { title: 'Privacy', back: '/settings' },

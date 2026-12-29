@@ -4,6 +4,7 @@ import Feed from '../views/feed/component.vue'
 import Following from '../views/following/component.vue'
 import StoryCoverage from '../views/story-coverage/component.vue'
 import Help from '../views/help/component.vue'
+import KeyboardHelp from '../views/keyboard-help/component.vue'
 import About from '../views/about/component.vue'
 import Settings from '../views/settings/component.vue'
 import Signal from '../views/signal/component.vue'
@@ -29,6 +30,10 @@ const routes = [
     path: '/help',
     component: Help,
     props: true
+  },
+  {
+    path: '/help/keyboard',
+    component: KeyboardHelp
   },
   {
     path: '/terms',
