@@ -24,7 +24,8 @@
           v-model="filter"
           scope="feeds"
           aria-label="Filter feeds"
-          :hint="`${feeds.length} feeds`"
+          :hint="`${feeds.length} ${feeds.length === 1 ? 'feed' : 'feeds'}`"
+          show-hint-while-filtering
         />
       </div>
       <FilterChip

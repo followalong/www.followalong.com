@@ -28,6 +28,24 @@ function render (feeds) {
 const rows = (wrapper) => wrapper.findAll('[aria-label^="Visit"]').map((row) => row.text())
 const chip = (wrapper) => wrapper.findAll('button').find((b) => b.text().startsWith('Quiet'))
 
+test('shows the matching feed count while filtering and after clearing', async () => {
+  const wrapper = render([
+    { id: 'a', title: 'Alpha' },
+    { id: 'b', title: 'Beta' },
+    { id: 'c', title: 'Gamma' }
+  ])
+  const input = wrapper.get('input')
+  const hint = () => wrapper.get('label > span').text()
+
+  expect(hint()).toBe('3 feeds')
+  await input.setValue('beta')
+  expect(hint()).toBe('1 feed')
+  await input.setValue('zzz')
+  expect(hint()).toBe('0 feeds')
+  await wrapper.get('button[aria-label="Clear search"]').trigger('click')
+  expect(hint()).toBe('3 feeds')
+})
+
 test('finds feeds by site address, feed address, or title', async () => {
   const wrapper = render([
     { id: 'a', title: 'Field Notes', site: 'https://Orchard.example', url: 'https://Feeds.example/Field.xml' },
@@ -59,6 +77,7 @@ test('intersects address matches with Quiet and preserves Quiet when cleared', a
   expect(rows(wrapper)).toHaveLength(2)
   await chip(wrapper).trigger('click')
   expect(rows(wrapper)).toEqual([expect.stringContaining('Alpha')])
+  expect(wrapper.get('label > span').text()).toBe('1 feed')
   await input.setValue('')
   expect(rows(wrapper)).toEqual([expect.stringContaining('Alpha'), expect.stringContaining('Gamma')])
 })
@@ -96,6 +115,13 @@ test('the Quiet chip shows only quiet feeds and combines with the text filter', 
 test('hides the chip when no feed is quiet', () => {
   const wrapper = render([{ id: 'b', title: 'Beta' }])
   expect(chip(wrapper)).toBeUndefined()
+  expect(wrapper.get('label > span').text()).toBe('1 feed')
+})
+
+test('hides the filter when there are no followed feeds', () => {
+  const wrapper = render([])
+  expect(wrapper.find('input[aria-label="Filter feeds"]').exists()).toBe(false)
+  expect(wrapper.find('[data-empty-feeds]').exists()).toBe(true)
 })
 
 test('with the chip on and a nonmatching search, names the search', async () => {

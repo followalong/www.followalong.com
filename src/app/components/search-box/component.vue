@@ -37,7 +37,7 @@
       ✕
     </button>
     <span
-      v-else-if="hint"
+      v-if="hint && (!modelValue || showHintWhileFiltering)"
       class="flex-none text-tiny text-ink-faint"
     >{{ hint }}</span>
   </label>
@@ -68,7 +68,8 @@ export default {
     hint: {
       type: String,
       default: ''
-    }
+    },
+    showHintWhileFiltering: Boolean
   },
   emits: ['update:modelValue'],
   data: () => ({ PLACEHOLDERS }),
