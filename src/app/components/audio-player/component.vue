@@ -8,19 +8,38 @@
  sight, which turns opening a podcast into as many downloads as it has
  episodes; nothing is asked for until someone presses play. -->
     <audio
+      :key="src"
+      ref="audio"
       controls
       preload="none"
       class="w-full"
       @play="onPlay"
+      @playing="failed = false"
       @pause="onStop"
       @ended="onStop"
-      @error="onStop"
+      @error="onError"
     >
       <source
         :src="src"
-        @error="onStop"
+        @error="onError"
       >
     </audio>
+    <p
+      role="status"
+      :class="{ 'mt-2': failed }"
+    >
+      {{ failed ? 'This episode could not play.' : '' }}
+    </p>
+    <button
+      v-if="failed || retryFocused"
+      type="button"
+      class="mt-1 min-h-[44px] rounded px-3 underline"
+      @click="retry"
+      @focus="retryFocused = true"
+      @blur="retryFocused = false"
+    >
+      Retry
+    </button>
   </div>
 </template>
 
@@ -30,16 +49,43 @@ export default {
   // Names this card as one of the things that can be playing. A feed page
   // mounts one per episode and a video window opens over them, so every
   // player needs to be told apart from every other.
-  data: () => ({ playing: false, screen: {} }),
+  data: () => ({ playing: false, screen: {}, failed: false, retryFocused: false, attempt: 0 }),
   computed: {
     src () {
       return this.app.queries.audioForEntry(this.entry)
     }
   },
-  unmounted () {
+  watch: {
+    src () {
+      this.attempt++
+      this.failed = false
+      this.retryFocused = false
+      this.onStop()
+    }
+  },
+  beforeUnmount () {
+    this.attempt++
     this.onStop()
   },
   methods: {
+    onError () {
+      this.failed = true
+      this.onStop()
+    },
+
+    async retry () {
+      if (!this.failed) return
+
+      const audio = this.$refs.audio
+      const attempt = ++this.attempt
+      try {
+        audio.load()
+        await audio.play()
+      } catch {
+        if (attempt === this.attempt) this.onError()
+      }
+    },
+
     onPlay () {
       this.playing = true
       this.app.commands.keepScreenAwake(this.screen)

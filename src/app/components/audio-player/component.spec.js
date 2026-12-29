@@ -13,6 +13,47 @@ const player = (src, commands = { keepScreenAwake: vi.fn(), letScreenSleep: vi.f
 }
 
 describe('AudioPlayer', () => {
+  test.each(['audio', 'source'])('retries the same episode after an error on %s', async (target) => {
+    const src = 'https://foo.bar/ep14.mp3'
+    const wrapper = player(src)
+    const other = player('https://foo.bar/ep15.mp3')
+    document.body.append(wrapper.element)
+    const audio = wrapper.get('audio')
+    audio.element.load = vi.fn()
+    audio.element.play = vi.fn().mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce()
+    other.get('audio').element.load = vi.fn()
+    other.get('audio').element.play = vi.fn()
+
+    audio.element.tabIndex = 0
+    audio.element.focus()
+    await wrapper.get(target).trigger('error')
+    expect(document.activeElement).toBe(audio.element)
+    expect(wrapper.get('[role="status"]').text()).toBe('This episode could not play.')
+    expect(audio.element.load).not.toHaveBeenCalled()
+    expect(audio.element.play).not.toHaveBeenCalled()
+
+    const retry = wrapper.get('button')
+    expect(retry.text()).toBe('Retry')
+    retry.element.focus()
+    await retry.trigger('click')
+    expect(wrapper.get('[role="status"]').text()).toBe('This episode could not play.')
+
+    await retry.trigger('click')
+    expect(audio.element.load).toHaveBeenCalledTimes(2)
+    expect(audio.element.play).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('audio').element).toBe(audio.element)
+    expect(wrapper.get('source').attributes('src')).toBe(src)
+    await audio.trigger('playing')
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+    expect(document.activeElement).toBe(retry.element)
+    await retry.trigger('blur')
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(other.get('audio').element.load).not.toHaveBeenCalled()
+    expect(other.get('audio').element.play).not.toHaveBeenCalled()
+    wrapper.unmount()
+    other.unmount()
+  })
+
   test.each(['audio', 'source'])('cleans up playback once after an error on %s and can play again', async (target) => {
     const wrapper = player('https://foo.bar/ep14.mp3')
     const { app: { commands }, identity } = wrapper.props()
