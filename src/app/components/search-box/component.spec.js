@@ -73,4 +73,34 @@ describe('SearchBox', () => {
     expect(wrapper.vm.filter).toBe('')
     expect(wrapper.get('input').element.value).toBe('')
   })
+
+  test.each(['feeds', 'scoped', 'global'])('returns focus to the %s input after clearing', async (scope) => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const wrapper = mount({
+      components: { SearchBox },
+      data: () => ({ filter: '', scope }),
+      template: '<SearchBox v-model="filter" :scope="scope" />'
+    }, { attachTo: container })
+
+    try {
+      const input = wrapper.get('input')
+      await input.setValue('changelog')
+      const clear = wrapper.get('button[aria-label="Clear search"]')
+      clear.element.focus()
+      expect(document.activeElement).toBe(clear.element)
+      await clear.trigger('click')
+
+      expect(wrapper.vm.filter).toBe('')
+      expect(input.element.value).toBe('')
+      expect(wrapper.find('button[aria-label="Clear search"]').exists()).toBe(false)
+      expect(document.activeElement).toBe(input.element)
+
+      await input.setValue('release')
+      expect(wrapper.vm.filter).toBe('release')
+    } finally {
+      wrapper.unmount()
+      container.remove()
+    }
+  })
 })

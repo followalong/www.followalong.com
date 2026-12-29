@@ -86,7 +86,7 @@ export default {
   methods: {
     clear () {
       this.$emit('update:modelValue', '')
-      if (this.scope === 'global') this.focus()
+      this.focus()
     },
 
     focus () {
