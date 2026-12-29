@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
 import Signal, { SHORTCUTS } from './component.vue'
+import RealFeedEntry from '../../components/feed-entry/component.vue'
 
 import PullToRefresh from 'pulltorefreshjs'
 vi.mock('pulltorefreshjs', () => ({ default: { init: vi.fn(), destroyAll () {} } }))
@@ -9,7 +10,7 @@ const FeedEntry = {
   props: ['entry'],
   emits: ['read'],
   data: () => ({ saved: false, reading: false }),
-  template: '<article><button data-title @click="reading = true; $emit(\'read\')">{{ entry.id }}</button><button :aria-label="saved ? \'Unsave\' : \'Save\'" @click="saved = !saved"></button><section v-if="reading" role="dialog" data-reader>{{ entry.id }}<button data-sheet-close @click="reading = false"></button></section></article>'
+  template: '<article><button data-title data-read-cue @click="reading = true; $emit(\'read\')">{{ entry.id }}</button><button :aria-label="saved ? \'Unsave\' : \'Save\'" @click="saved = !saved"></button><section v-if="reading" role="dialog" data-reader>{{ entry.id }}<button data-sheet-close @click="reading = false"></button></section></article>'
 }
 
 let wrapper
@@ -19,10 +20,16 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function render ({ signal = 'home', count = 3, link = (e) => `https://example.com/${e.id}` } = {}) {
+function render ({ signal = 'home', count = 3, link = (e) => `https://example.com/${e.id}`, realReader = false } = {}) {
   const entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 }))
   const app = {
-    commands: { showNewEntries () {}, scrollToTop () {}, fetchFeedsForIdentity: vi.fn() },
+    commands: {
+      showNewEntries () {},
+      scrollToTop () {},
+      fetchFeedsForIdentity: vi.fn(),
+      markEntryAsReadForIdentity: vi.fn(),
+      markStoryAsReadForIdentity: vi.fn()
+    },
     queries: {
       signalForIdentity: () => ({}),
       entriesForSignal: () => entries,
@@ -40,12 +47,32 @@ function render ({ signal = 'home', count = 3, link = (e) => `https://example.co
       linkForEntry: link
     }
   }
+  if (realReader) {
+    Object.assign(app.queries, {
+      feedForIdentity: () => null,
+      titleForEntry: (entry) => `Entry ${entry.id}`,
+      videoForEntry: () => null,
+      audioForEntry: () => null,
+      imageForEntry: () => null,
+      hasContentForEntry: () => true,
+      contentForEntry: () => '<p>Article text</p>',
+      excerptForEntry: () => '',
+      linkify: (content) => content,
+      metasForEntryForIdentity: () => [],
+      readingTimeForEntry: () => null,
+      dateForEntry: () => '',
+      niceDateForEntry: () => 'Today',
+      entryForIdentity: (_, id) => entries.find((entry) => String(entry.id) === id),
+      isEntryRead: () => false,
+      isEntrySaved: () => false
+    })
+  }
   Element.prototype.scrollIntoView = vi.fn()
   wrapper = mount(Signal, {
     attachTo: document.body,
     props: { app, identity: {} },
     global: {
-      stubs: { FeedEntry, StoryCard: true, 'router-link': true },
+      stubs: { FeedEntry: realReader ? false : FeedEntry, StoryCard: true, 'router-link': true },
       mocks: { $route: { params: { signal } }, $router: { push: vi.fn() } }
     }
   })
@@ -67,6 +94,69 @@ async function settle () {
   await new Promise((resolve) => setTimeout(resolve, 20))
   await wrapper.vm.$nextTick()
 }
+
+async function clickReaderControl (selector) {
+  document.querySelector(selector).click()
+  await settle()
+}
+
+const sheetTitle = () => document.querySelector('[data-sheet] h2')?.textContent
+
+test('Skip twice advances the Home reader and selection without marking either entry read', async () => {
+  const push = vi.spyOn(history, 'pushState')
+  const back = vi.spyOn(history, 'back')
+  try {
+    render({ realReader: true })
+    await clickReaderControl('[data-read-cue]')
+    expect(sheetTitle()).toBe('Entry 1')
+    await clickReaderControl('[data-reader-skip]')
+    expect(sheetTitle()).toBe('Entry 2')
+    await clickReaderControl('[data-reader-skip]')
+    expect(sheetTitle()).toBe('Entry 3')
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(back).not.toHaveBeenCalled()
+    await clickReaderControl('[data-sheet-close]')
+
+    expect(sheetTitle()).toBeUndefined()
+    expect(back).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-selected="true"] h2').text()).toBe('Entry 3')
+    expect(wrapper.vm.app.commands.markEntryAsReadForIdentity).not.toHaveBeenCalled()
+    expect(wrapper.vm.app.commands.markStoryAsReadForIdentity).not.toHaveBeenCalled()
+  } finally {
+    push.mockRestore()
+    back.mockRestore()
+  }
+})
+
+test('Skip loads the next Home page and closes on the final entry', async () => {
+  render({ count: 5, realReader: true })
+  const lastLoaded = wrapper.findAll('[data-read-cue]').at(-1)
+  const lastId = wrapper.vm.shownItems.at(-1)[0].id
+  await lastLoaded.trigger('click')
+  await settle()
+
+  expect(lastId).toBe(4)
+  await clickReaderControl('[data-reader-skip]')
+  expect(sheetTitle()).toBe(`Entry ${lastId + 1}`)
+  await clickReaderControl('[data-reader-skip]')
+  expect(sheetTitle()).toBeUndefined()
+  expect(wrapper.get('[data-selected="true"] h2').text()).toBe('Entry 5')
+})
+
+test('Skip closes a feed preview reader', async () => {
+  render({ realReader: true })
+  const app = wrapper.vm.app
+  wrapper.unmount()
+  wrapper = mount(RealFeedEntry, {
+    attachTo: document.body,
+    props: { app, identity: {}, entry: { id: 1 }, savable: false },
+    global: { stubs: { 'router-link': true } }
+  })
+  await clickReaderControl('[data-read-cue]')
+  expect(sheetTitle()).toBe('Entry 1')
+  await clickReaderControl('[data-reader-skip]')
+  expect(sheetTitle()).toBeUndefined()
+})
 
 test('j and k inside the reader open the next and previous entry, and Esc lands on the last one read', async () => {
   render()

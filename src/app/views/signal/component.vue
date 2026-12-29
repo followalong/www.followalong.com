@@ -199,6 +199,7 @@
             :app="app"
             :identity="identity"
             :entry="item[0]"
+            :skip-to-next="isHome ? skipReader : null"
             @play="$emit('play', $event)"
           />
         </div>
@@ -300,6 +301,7 @@
 
 <script>
 import FeedEntry from '../../components/feed-entry/component.vue'
+import { finishReaderSwap } from '../../components/entry-reader/component.vue'
 import StoryCard from '../../components/story-card/component.vue'
 import NewBar from '../../components/new-bar/component.vue'
 import Card from '../../components/card/component.vue'
@@ -600,7 +602,8 @@ export default {
     // A restored place, the Home key or an anchor moves more than a screen
     // at once; what it skips over was not read.
     noteJump () {
-      this.jumped = Math.abs(window.scrollY - this.lastScrollY) > window.innerHeight
+      this.jumped = window.scrollY === this.readerScrollY || Math.abs(window.scrollY - this.lastScrollY) > window.innerHeight
+      this.readerScrollY = undefined
       this.lastScrollY = window.scrollY
     },
 
@@ -645,10 +648,7 @@ export default {
         const was = this.selected
         const next = event.key === 'g' ? 0 : event.key === 'G' ? this.shownItems.length - 1 : was + (event.key === 'j' ? 1 : -1)
 
-        if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
-        this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
-        if (reading && this.selected !== was) this.readOn(dialog, this.selected)
-        this.$nextTick(() => this.selectedElement().scrollIntoView({ block: 'nearest' }))
+        this.moveSelection(next, was, reading ? dialog : null)
       } else if ((event.key === 'o' || (event.key === 'Enter' && !event.target.closest?.('button, a'))) && this.selectedElement()) {
         event.preventDefault()
         const opener = this.selectedElement().querySelector('button, a')
@@ -687,22 +687,54 @@ export default {
       return true
     },
 
+    skipReader (entry, dialog) {
+      const index = this.shownItems.findIndex(([first]) => first.id === entry.id)
+
+      this.moveSelection(index + 1, index, dialog, { closeAtEnd: true })
+    },
+
+    moveSelection (next, was, dialog, { closeAtEnd = false } = {}) {
+      if (dialog && instantSheets.value) return
+
+      if (next >= this.shownItems.length && this.limit < this.riverItems.length) this.limit += LIMIT
+      this.selected = Math.max(0, Math.min(next, this.shownItems.length - 1))
+      if (dialog && this.selected !== was) {
+        this.readOn(dialog, this.selected)
+      } else if (dialog && closeAtEnd) {
+        dialog.querySelector('[data-sheet-close]').click()
+      }
+      this.$nextTick(() => {
+        const row = this.selectedElement()
+        if (!row) return
+
+        const before = window.scrollY
+        row.scrollIntoView({ block: 'nearest' })
+        // Follow the reader without treating that movement as reading the river.
+        if (closeAtEnd && window.scrollY !== before) this.readerScrollY = window.scrollY
+      })
+    },
+
     readOn (dialog, index) {
       instantSheets.value = true
-      dialog.querySelector('[data-sheet-close]').click()
-      // The close click bubbles to its row, which selects it again.
-      this.selected = index
       // A frame later: Vue drops a click in the same millisecond a freshly
       // loaded row attached its listener.
-      requestAnimationFrame(() => {
-        const opener = this.$el.querySelectorAll('[data-selected]')[index]?.querySelector('button, a')
+      requestAnimationFrame(async () => {
+        const row = this.$el?.querySelectorAll('[data-selected]')[index]
+        const opener = row?.querySelector('[data-read-cue], [data-story-open]')
+
+        dialog.querySelector('[data-sheet-close]').click()
+        // The close click bubbles to its row, which selects it again.
+        this.selected = index
+        await this.$nextTick()
 
         // Focused first, so Esc hands focus back to this row.
         if (opener) {
-          opener.focus()
+          opener.focus({ preventScroll: true })
           opener.click()
         }
-        this.$nextTick(() => { instantSheets.value = false })
+        await this.$nextTick()
+        finishReaderSwap()
+        instantSheets.value = false
       })
     },
 

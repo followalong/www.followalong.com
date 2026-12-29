@@ -70,7 +70,7 @@
       <Button
         data-reader-skip
         variant="secondary"
-        @click="$emit('skip')"
+        @click="$emit('skip', $event)"
       >
         Skip →
       </Button>
@@ -88,8 +88,18 @@
 </template>
 
 <script>
-import Sheet from '../sheet/component.vue'
+import Sheet, { instantSheets } from '../sheet/component.vue'
 import Button from '../button/component.vue'
+
+// A reader swap reuses the same Back entry, even on engines with slow popstate.
+let readerHistoryInTransit = false
+
+export function finishReaderSwap () {
+  if (!readerHistoryInTransit) return
+
+  readerHistoryInTransit = false
+  history.back()
+}
 
 const SIZE_KEY = 'follow-along-text-size'
 const SIZE_CLASSES = ['text-[15px]', '', 'text-[20px]']
@@ -138,12 +148,14 @@ export default {
       immediate: true,
       handler (value) {
         if (value && !this.pushed) {
-          history.pushState({ ...history.state }, '')
+          if (!readerHistoryInTransit) history.pushState({ ...history.state }, '')
+          readerHistoryInTransit = false
           window.addEventListener('popstate', this.onBack)
           this.pushed = true
         } else if (!value && this.pushed) {
           this.release()
-          history.back()
+          if (instantSheets.value) readerHistoryInTransit = true
+          else history.back()
         }
       }
     }

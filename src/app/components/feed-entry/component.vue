@@ -74,7 +74,7 @@
       :content="reading ? html : ''"
       :link="app.queries.linkForEntry(entry) || ''"
       @close="reading = false"
-      @skip="reading = false"
+      @skip="skipReading"
       @done="finishReading"
     />
   </div>
@@ -100,7 +100,8 @@ export default {
     entry: { type: Object, required: true },
     feed: { type: Object, default: null },
     savable: { type: Boolean, default: true },
-    showReadAt: { type: Boolean, default: false }
+    showReadAt: { type: Boolean, default: false },
+    skipToNext: { type: Function, default: null }
   },
   emits: ['play'],
   data: () => ({ reading: false, everOpened: false }),
@@ -210,6 +211,16 @@ export default {
     openReader () {
       this.everOpened = true
       this.reading = true
+    },
+
+    skipReading (event) {
+      if (!this.skipToNext) {
+        this.reading = false
+        return
+      }
+
+      event.stopPropagation()
+      this.skipToNext(this.entry, event.currentTarget.closest('[role="dialog"]'))
     },
 
     finishReading () {

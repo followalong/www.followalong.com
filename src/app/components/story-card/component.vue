@@ -18,6 +18,7 @@
 
       <button
         type="button"
+        data-story-open
         :aria-label="`Open story ${id}`"
         class="block w-full text-left"
         @click="open"
