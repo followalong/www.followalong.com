@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
+import { reactive } from 'vue'
 import Signal, { SHORTCUTS } from './component.vue'
 import RealFeedEntry from '../../components/feed-entry/component.vue'
 
@@ -20,8 +21,14 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function render ({ signal = 'home', count = 3, link = (e) => `https://example.com/${e.id}`, realReader = false } = {}) {
-  const entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 }))
+function render ({
+  signal = 'home',
+  count = 3,
+  entries = Array.from({ length: count }, (_, i) => ({ id: i + 1 })),
+  filterMutedEntries = (_, entries) => entries,
+  link = (e) => `https://example.com/${e.id}`,
+  realReader = false
+} = {}) {
   const app = {
     commands: {
       showNewEntries () {},
@@ -36,11 +43,12 @@ function render ({ signal = 'home', count = 3, link = (e) => `https://example.co
       savedEntriesForIdentity: () => entries,
       unreadEntriesForSignalLength: () => 0,
       filterNonNewEntries: (_, e) => e,
-      filterMutedEntries: (_, e) => e,
+      filterMutedEntries,
       filterNewEntries: () => [],
       storyAddonForIdentity: () => null,
       hintIsShown: () => false,
       feedsForIdentity: () => [{}],
+      lastUpdatedForFeed: () => null,
       signalHasCards: () => false,
       olderUnreadEntries: () => [],
       cardsForIdentityForSignal: () => [],
@@ -101,6 +109,59 @@ async function clickReaderControl (selector) {
 }
 
 const sheetTitle = () => document.querySelector('[data-sheet] h2')?.textContent
+
+test.each(['j', 'k', 'g', 'G'])('%s leaves empty Home without a selection or scroll', async (key) => {
+  render({ count: 0 })
+
+  await press(key)
+
+  expect(wrapper.vm.selected).toBe(-1)
+  expect(selected()).toEqual([])
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+})
+
+test('Home navigation resumes when entries arrive and after a filter hides them', async () => {
+  const entries = reactive([])
+  render({ entries, filterMutedEntries: (_, entries) => entries.filter((entry) => !entry.muted) })
+  entries.push({ id: 1 }, { id: 2 })
+  await settle()
+  await press('j')
+  await press('j')
+  expect(selected()).toEqual(['2'])
+
+  entries.forEach((entry) => { entry.muted = true })
+  await wrapper.vm.$nextTick()
+  Element.prototype.scrollIntoView.mockClear()
+  for (const key of ['j', 'k', 'g', 'G']) {
+    await press(key)
+    expect(wrapper.vm.selected).toBe(1)
+    expect(selected()).toEqual([])
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+  }
+
+  entries.forEach((entry) => { entry.muted = false })
+  await settle()
+  await press('k')
+  expect(selected()).toEqual(['1'])
+  await press('j')
+  expect(selected()).toEqual(['2'])
+  await press('g')
+  expect(selected()).toEqual(['1'])
+  await press('Enter')
+  expect(readers()).toEqual(['1'])
+})
+
+test('Home skips the deferred scroll if the selected row disappears', async () => {
+  const entries = reactive([{ id: 1 }])
+  render({ entries })
+
+  const navigation = press('j')
+  entries.pop()
+  await navigation
+
+  expect(selected()).toEqual([])
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+})
 
 test('Skip twice advances the Home reader and selection without marking either entry read', async () => {
   const push = vi.spyOn(history, 'pushState')

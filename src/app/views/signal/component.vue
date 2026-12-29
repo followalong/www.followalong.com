@@ -645,6 +645,8 @@ export default {
       if (dialog && !(reading && ['j', 'k', 'G', 's'].includes(event.key))) return
 
       if (event.key === 'j' || event.key === 'k' || event.key === 'g' || event.key === 'G') {
+        if (!this.shownItems.length) return
+
         const was = this.selected
         const next = event.key === 'g' ? 0 : event.key === 'G' ? this.shownItems.length - 1 : was + (event.key === 'j' ? 1 : -1)
 
