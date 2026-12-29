@@ -16,7 +16,8 @@
       </div>
       <div
         v-if="meta"
-        :class="`text-tiny mt-0.5 truncate ${warn ? 'text-warning' : 'text-ink-muted'}`"
+        class="text-tiny mt-0.5"
+        :class="[warn ? 'text-warning' : 'text-ink-muted', { truncate: !wrapMeta }]"
       >
         {{ meta }}
       </div>
@@ -40,6 +41,7 @@ export default {
   props: {
     title: { type: String, required: true },
     meta: { type: String, default: '' },
+    wrapMeta: { type: Boolean, default: false },
     to: { type: String, default: '' },
     muted: { type: Boolean, default: false },
     warn: { type: Boolean, default: false },

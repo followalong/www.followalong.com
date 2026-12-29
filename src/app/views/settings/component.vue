@@ -63,6 +63,7 @@
         v-if="app.appBadge.available"
         title="Unread count on app icon"
         :meta="badgeMeta"
+        wrap-meta
         action
         aria-label="Unread count on app icon"
         data-app-badge
@@ -682,7 +683,7 @@ export default {
     badgeMeta () {
       if (this.badgeDenied) return 'Not allowed. Allow badges for Follow Along in iOS Settings.'
 
-      return 'the Home unread count, while Follow Along is open'
+      return 'Counts unread Home articles except those hidden by Mute Words. Updates while Follow Along is open.'
     },
 
     restarts () {
