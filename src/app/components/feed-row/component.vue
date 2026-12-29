@@ -4,7 +4,7 @@
     :meta="meta"
     :to="`/${app.queries.urlForFeed(feed)}`"
     :muted="!unread"
-    :aria-label="`Visit ${title} feed`"
+    :aria-label="`Visit ${title} feed${unread ? `, ${unread} unread` : ''}`"
   >
     <template #leading>
       <span class="h-slot w-slot flex-none rounded-field bg-surface-sunken overflow-hidden flex items-center justify-center">
@@ -40,8 +40,9 @@
       >Quiet for {{ quietMonths }} months</span>
       <span
         v-if="unread"
+        data-unread-badge
         class="flex-none rounded-pill bg-accent px-2 py-0.5 text-tiny font-bold text-ink"
-      >{{ unread }} new</span>
+      >{{ unread > 99 ? '99+' : unread }}</span>
     </template>
   </ListRow>
 </template>

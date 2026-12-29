@@ -56,7 +56,7 @@ describe('See a channel\'s icon', () => {
   // left mounted would answer the next one's poll with its own.
   afterEach(() => app.unmount())
 
-  const row = () => app.find('[aria-label="Visit Linus Tech Tips feed"]')
+  const row = () => app.find('[aria-label^="Visit Linus Tech Tips feed"]')
 
   // The sweep resolves off a timer, so it is kicked off and the timers run.
   const pollAgain = async () => {

@@ -71,7 +71,7 @@ describe('Roll up an identity', () => {
 
   test('preserves the feeds', async () => {
     await app.click('[aria-label="Feeds"]')
-    await app.click('[aria-label="Visit Changelog feed"]')
+    await app.click('[aria-label^="Visit Changelog feed"]')
 
     expect(app.find('[aria-label="Page title"]').text()).toEqual('Changelog')
   })

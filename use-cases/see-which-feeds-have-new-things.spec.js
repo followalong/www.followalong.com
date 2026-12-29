@@ -20,15 +20,15 @@ describe('See which feeds have something new', () => {
   })
 
   story('counts what is unread, not what exists', () => {
-    const busy = app.find('[aria-label="Visit Busy blog feed"]')
+    const busy = app.find('[aria-label^="Visit Busy blog feed"]')
 
-    expect(busy.text()).toContain('2 new')
+    expect(busy.get('[data-unread-badge]').text()).toBe('2')
   })
 
   story('says nothing is new rather than showing a zero', () => {
     const quiet = app.find('[aria-label="Visit Quiet blog feed"]')
 
-    expect(quiet.text()).not.toContain('0 new')
+    expect(quiet.find('[data-unread-badge]').exists()).toBe(false)
     expect(quiet.text()).toContain('Nothing new')
   })
 

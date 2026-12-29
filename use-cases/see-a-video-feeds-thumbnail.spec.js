@@ -23,7 +23,7 @@ describe('See a video feed\'s thumbnail', () => {
   })
 
   story('shows the latest video\'s thumbnail on the feed row', () => {
-    const row = app.find('[aria-label="Visit Linus Tech Tips feed"]')
+    const row = app.find('[aria-label^="Visit Linus Tech Tips feed"]')
 
     expect(row.find('img').attributes('src')).toEqual('https://i1.ytimg.com/vi/new/hqdefault.jpg')
   })
