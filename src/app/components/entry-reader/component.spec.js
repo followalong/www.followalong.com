@@ -78,6 +78,84 @@ describe('EntryReader', () => {
     expect(wrapper.get('[data-reader-share]').text()).toEqual('Share')
   })
 
+  const nextArticle = {
+    entryId: '6364',
+    title: 'Another article',
+    link: 'https://example.com/another'
+  }
+  const reopen = async (wrapper) => {
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+  }
+
+  test('clears copy confirmation when reopening the same article', async () => {
+    const wrapper = reader({
+      link: 'https://example.com/post',
+      app: { shareLink: vi.fn().mockResolvedValue('copied') }
+    })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-reader-share]').text()).toBe('Link copied')
+
+    await reopen(wrapper)
+    expect(wrapper.get('[data-reader-share]').text()).toBe('Share')
+  })
+
+  test('clears copy confirmation and shares the new article', async () => {
+    const shareLink = vi.fn().mockResolvedValue('copied')
+    const copyToClipboard = vi.fn()
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink, copyToClipboard } })
+    const button = wrapper.get('[data-reader-share]')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Link copied')
+
+    await wrapper.setProps(nextArticle)
+    expect(button.text()).toBe('Share')
+    await button.trigger('click')
+    await flushPromises()
+    expect(shareLink).toHaveBeenLastCalledWith(nextArticle.title, nextArticle.link, { copy: copyToClipboard })
+    expect(button.text()).toBe('Link copied')
+  })
+
+  test.each([
+    ['switching articles', wrapper => wrapper.setProps(nextArticle)],
+    ['reopening the same article', reopen],
+    ['returning to the original article', async wrapper => {
+      await wrapper.setProps(nextArticle)
+      await wrapper.setProps({
+        entryId: '6363',
+        title: 'Twitter is done. Long live RSS.',
+        link: 'https://example.com/post'
+      })
+    }]
+  ])('ignores a late copy after %s', async (_change, navigate) => {
+    let finishCopy
+    const shareLink = vi.fn(() => new Promise(resolve => { finishCopy = resolve }))
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink } })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    await navigate(wrapper)
+    finishCopy('copied')
+    await flushPromises()
+    expect(wrapper.get('[data-reader-share]').text()).toBe('Share')
+  })
+
+  test('ignores a copy that finishes while the reader is closed', async () => {
+    let finishCopy
+    const shareLink = vi.fn(() => new Promise(resolve => { finishCopy = resolve }))
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink } })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    await wrapper.setProps({ open: false })
+    finishCopy('copied')
+    await flushPromises()
+    await wrapper.setProps({ open: true })
+    expect(wrapper.get('[data-reader-share]').text()).toBe('Share')
+  })
+
   test('drops Share when the entry has no link', () => {
     expect(reader({ app: { shareLink: vi.fn() } }).find('[data-reader-share]').exists()).toBe(false)
   })
