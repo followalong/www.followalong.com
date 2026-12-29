@@ -324,8 +324,8 @@ const SWIPE_THRESHOLD = 0.3
 const LIMIT = RIVER_PAGE
 // Lets a sweep write its entries before they are looked through once.
 const GROUP_AFTER_MS = 100
-// The keys readByKey handles.
-const SHORTCUTS = [
+// The keys readByKey handles; it returns true for each.
+export const SHORTCUTS = [
   [['j'], 'Next entry (also in the reader)'],
   [['k'], 'Previous entry (also in the reader)'],
   [['g'], 'Go to the first entry'],
@@ -632,7 +632,7 @@ export default {
       if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
       if (event.key === '?' && this.shortcutsOpen) {
         this.shortcutsOpen = false
-        return
+        return true
       }
       const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]')]
       const dialog = dialogs[0]
@@ -681,7 +681,10 @@ export default {
         this.$router.push('/recently-read')
       } else if (event.key === 'A' && this.app.queries.unreadEntriesForSignalLength(this.identity, this.signal)) {
         this.markAllRead()
+      } else {
+        return false
       }
+      return true
     },
 
     readOn (dialog, index) {

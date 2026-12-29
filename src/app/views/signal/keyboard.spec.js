@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, expect, test, vi } from 'vitest'
-import Signal from './component.vue'
+import Signal, { SHORTCUTS } from './component.vue'
 
 import PullToRefresh from 'pulltorefreshjs'
 vi.mock('pulltorefreshjs', () => ({ default: { init: vi.fn(), destroyAll () {} } }))
@@ -322,7 +322,7 @@ test('? opens the list of keys, Esc or ? closes it, and ? in an input does nothi
   expect(sheet()).toBeNull()
 
   await press('?')
-  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['j', 'k', 'g', 'G', 'o', 'Enter', 'v', 's', 'm', 'Shift+A', '/', 'r', 'h', '?'])
+  expect([...sheet().querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(SHORTCUTS.flatMap(([keys]) => keys))
 
   await press('Escape', document.body)
   expect(sheet()).toBeNull()
@@ -436,4 +436,31 @@ test('h opens Recently read, but not in an input, with Cmd, or off Home', async 
 
   await press('h')
   expect(wrapper.vm.$router.push).toHaveBeenCalledWith('/recently-read')
+})
+
+// Fresh Home with an unread entry, so every key's guard can pass.
+async function keyOn (key) {
+  render()
+  const app = wrapper.props('app')
+  Object.assign(app.queries, { unreadEntriesForSignalLength: () => 1, unreadEntries: () => [], linkForEntry: () => null })
+  Object.assign(app.commands, { markStoryAsUnreadForIdentity () {}, markEntriesAsReadForIdentity: () => [] })
+  app.openSearch = () => {}
+  wrapper.vm.selected = 0
+  await wrapper.vm.$nextTick()
+  const handled = wrapper.vm.readByKey({ key, target: document.body, preventDefault () {} }) === true
+  await wrapper.vm.$nextTick()
+  wrapper.unmount()
+  wrapper = null
+  document.body.innerHTML = ''
+  return handled
+}
+
+const sheetKeys = () => SHORTCUTS.flatMap(([keys]) => keys).map((k) => k.replace('Shift+', ''))
+
+test('Home handles exactly the keys the ? sheet lists', async () => {
+  const keys = [...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), 'Enter', 'Escape']
+  const handled = []
+
+  for (const key of keys) if (await keyOn(key)) handled.push(key)
+  expect(handled.sort()).toEqual(sheetKeys().sort())
 })
