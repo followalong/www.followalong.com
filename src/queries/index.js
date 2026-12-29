@@ -788,8 +788,9 @@ class Queries {
 
   savedEntriesForIdentity (identity) {
     return this._memo(identity, 'saved', () => {
-      return this.entriesForIdentity(identity)
+      return this.allEntriesForIdentity(identity)
         .filter((entry) => this.isEntrySaved(entry))
+        .sort((a, b) => b.savedAt - a.savedAt)
     }, ['entries'])
   }
 

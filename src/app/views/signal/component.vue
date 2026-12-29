@@ -34,6 +34,7 @@
     />
 
     <NewBar
+      v-if="!isSaved"
       :app="app"
       :identity="identity"
       :entries="entries"
@@ -84,6 +85,35 @@
         Story Coverage groups recent articles from different sources you follow when they cover the same story.
         If nothing matches yet, you still see individual articles.
       </p>
+    </div>
+
+    <div
+      v-if="isSaved && entries.length"
+      class="border-b border-hairline px-4 py-3"
+    >
+      <label
+        for="saved-title-filter"
+        class="mb-1 block text-body font-semibold text-ink"
+      >Filter by title</label>
+      <div class="flex items-center gap-2">
+        <input
+          id="saved-title-filter"
+          ref="titleFilter"
+          v-model="titleFilter"
+          type="search"
+          autocomplete="off"
+          class="min-h-touch min-w-0 flex-1 rounded-field border border-hairline-strong bg-white px-3 text-field text-ink focus:border-primary"
+        >
+        <button
+          v-if="titleFilter"
+          type="button"
+          aria-label="Clear title filter"
+          class="min-h-touch min-w-[44px] px-2 text-body font-semibold text-primary"
+          @click="clearTitleFilter"
+        >
+          Clear
+        </button>
+      </div>
     </div>
 
     <div
@@ -175,7 +205,14 @@
       </div>
     </div>
 
-    <EmptyState v-else-if="$route.params.signal === 'saved'">
+    <EmptyState
+      v-else-if="isSaved && entries.length"
+      role="status"
+    >
+      No saved articles match.
+    </EmptyState>
+
+    <EmptyState v-else-if="isSaved">
       Nothing saved yet. Use the bookmark on an entry to keep it here.
     </EmptyState>
 
@@ -321,6 +358,7 @@ export default {
   data () {
     return {
       limit: LIMIT,
+      titleFilter: '',
       shortcuts: SHORTCUTS,
       shortcutsOpen: false,
       // Ids of the entries in each story. Found after the list is drawn.
@@ -344,6 +382,8 @@ export default {
     },
 
     entries () {
+      if (this.isSaved) return this.app.queries.savedEntriesForIdentity(this.identity)
+
       return this.app.queries.entriesForSignal(this.identity, this.signal)
     },
 
@@ -357,6 +397,16 @@ export default {
     // it costs the same whether four cards are on screen or four hundred. Kept
     // apart from the slice so scrolling only re-slices.
     riverEntries () {
+      if (this.isSaved) {
+        const needle = this.titleFilter.trim().toLowerCase()
+        if (!needle) return this.entries
+
+        return this.entries.filter((entry) => {
+          const title = this.app.queries.titleForEntry(entry)
+          return String(title ?? '').toLowerCase().includes(needle)
+        })
+      }
+
       if (this.missingSignal) return []
 
       const entries = this.app.queries.filterNonNewEntries(this.identity, this.entries)
@@ -366,6 +416,10 @@ export default {
 
     isHome () {
       return this.$route.params.signal === 'home'
+    },
+
+    isSaved () {
+      return this.$route.params.signal === 'saved'
     },
 
     hasStories () {
@@ -426,7 +480,7 @@ export default {
     // not: a sync that merges anything rebuilds it, and watching the object
     // read every such sync as a change of list.
     listKey () {
-      return `${(this.identity || {}).id}/${(this.signal || {}).id}`
+      return `${(this.identity || {}).id}/${this.$route.params.signal}/${(this.signal || {}).id}`
     }
   },
 
@@ -434,8 +488,14 @@ export default {
     riverEntries: { immediate: true, handler: 'findStories' },
     hasStories: 'findStories',
 
+    titleFilter () {
+      this.limit = LIMIT
+      this.selected = -1
+    },
+
     // A different list, read from its own beginning.
     listKey () {
+      this.titleFilter = ''
       this.limit = LIMIT
       this.selected = -1
       this.scrollPastAt = new WeakMap()
@@ -483,6 +543,11 @@ export default {
   },
 
   methods: {
+    clearTitleFilter () {
+      this.titleFilter = ''
+      this.$refs.titleFilter.focus()
+    },
+
     findStories () {
       clearTimeout(this.finding)
 

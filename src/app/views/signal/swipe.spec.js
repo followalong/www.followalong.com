@@ -29,6 +29,7 @@ function render ({ read = false, saved = false, signal = 'home' } = {}) {
     queries: {
       signalForIdentity: () => ({}),
       entriesForSignal: () => [entry],
+      savedEntriesForIdentity: () => [entry],
       unreadEntriesForSignalLength: () => 1,
       filterNonNewEntries: (_, e) => e,
       filterMutedEntries: (_, e) => e,

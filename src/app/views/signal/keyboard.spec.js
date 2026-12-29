@@ -26,6 +26,7 @@ function render ({ signal = 'home', count = 3, link = (e) => `https://example.co
     queries: {
       signalForIdentity: () => ({}),
       entriesForSignal: () => entries,
+      savedEntriesForIdentity: () => entries,
       unreadEntriesForSignalLength: () => 0,
       filterNonNewEntries: (_, e) => e,
       filterMutedEntries: (_, e) => e,

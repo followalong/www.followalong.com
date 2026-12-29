@@ -20,6 +20,7 @@ function render (signal = 'home', older = []) {
     queries: {
       signalForIdentity: () => ({}),
       entriesForSignal: () => entries,
+      savedEntriesForIdentity: () => entries,
       unreadEntriesForSignalLength: () => 2,
       filterNonNewEntries: (_, e) => e,
       filterMutedEntries: (_, e) => e,
