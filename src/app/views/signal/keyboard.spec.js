@@ -355,6 +355,20 @@ test('g selects the first entry, but not when typed in the search input', async 
   expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 })
 
+test('held j and k keep moving the selection', async () => {
+  render()
+  await press('j')
+  await press('j', window, { repeat: true })
+  expect(selected()).toEqual(['2'])
+  await press('j', window, { repeat: true })
+  expect(selected()).toEqual(['3'])
+
+  await press('k')
+  expect(selected()).toEqual(['2'])
+  await press('k', window, { repeat: true })
+  expect(selected()).toEqual(['1'])
+})
+
 test('G selects the last loaded entry, but not when typed in an input', async () => {
   render({ count: 3 })
   const input = document.body.appendChild(document.createElement('input'))
@@ -420,7 +434,7 @@ test('keys do nothing in an input, with a modifier, in a dialog, or off Home', a
   expect(selected()).toEqual([])
 })
 
-test('s saves the selected entry, s again unsaves it, and s in an input does nothing', async () => {
+test('s toggles the selected entry once per press and does nothing in an input', async () => {
   render()
   const saved = () => wrapper.findAll('[aria-label="Unsave"]').length
 
@@ -428,12 +442,23 @@ test('s saves the selected entry, s again unsaves it, and s in an input does not
   expect(saved()).toBe(0)
 
   await press('j')
+  const saveButton = wrapper.get('[data-selected="true"] [aria-label="Save"]').element
+  const click = vi.spyOn(saveButton, 'click')
   await press('s')
   expect(saved()).toBe(1)
   expect(wrapper.find('[data-selected="true"] [aria-label="Unsave"]').exists()).toBe(true)
 
+  for (let i = 0; i < 3; i++) {
+    await press('s', window, { repeat: true })
+    expect(saved()).toBe(1)
+  }
+  expect(click).toHaveBeenCalledTimes(1)
+
   await press('s')
   expect(saved()).toBe(0)
+  await press('s', window, { repeat: true })
+  expect(saved()).toBe(0)
+  expect(click).toHaveBeenCalledTimes(2)
 
   const input = document.body.appendChild(document.createElement('input'))
   await press('s', input)
@@ -457,13 +482,13 @@ test('/ opens search from the nav search button, but not in an input or with Cmd
   expect(event.defaultPrevented).toBe(true)
 })
 
-test('m marks the selected entry read, m again marks it unread, and m in an input does nothing', async () => {
+test('m toggles the selected entry once per press and does nothing in an input', async () => {
   render()
   const app = wrapper.props('app')
   const read = new Set()
   app.queries.unreadEntries = (entries) => entries.filter((e) => !read.has(e.id))
-  app.commands.markStoryAsReadForIdentity = (_, entries) => entries.forEach((e) => read.add(e.id))
-  app.commands.markStoryAsUnreadForIdentity = (_, entries) => entries.forEach((e) => read.delete(e.id))
+  app.commands.markStoryAsReadForIdentity = vi.fn((_, entries) => entries.forEach((e) => read.add(e.id)))
+  app.commands.markStoryAsUnreadForIdentity = vi.fn((_, entries) => entries.forEach((e) => read.delete(e.id)))
   const unread = () => app.queries.unreadEntries(wrapper.vm.entries).length
 
   await press('m')
@@ -475,8 +500,19 @@ test('m marks the selected entry read, m again marks it unread, and m in an inpu
   expect(read.has(1)).toBe(true)
   expect(selected()).toEqual(['1'])
 
+  for (let i = 0; i < 3; i++) {
+    await press('m', window, { repeat: true })
+    expect(read.has(1)).toBe(true)
+  }
+  expect(app.commands.markStoryAsReadForIdentity).toHaveBeenCalledTimes(1)
+  expect(app.commands.markStoryAsUnreadForIdentity).not.toHaveBeenCalled()
+
   await press('m')
   expect(unread()).toBe(3)
+  await press('m', window, { repeat: true })
+  expect(unread()).toBe(3)
+  expect(app.commands.markStoryAsReadForIdentity).toHaveBeenCalledTimes(1)
+  expect(app.commands.markStoryAsUnreadForIdentity).toHaveBeenCalledTimes(1)
 
   const input = document.body.appendChild(document.createElement('input'))
   await press('m', input)

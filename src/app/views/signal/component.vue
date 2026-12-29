@@ -632,6 +632,7 @@ export default {
 
     readByKey (event) {
       if (!this.isHome || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.repeat && (event.key === 's' || event.key === 'm')) return
       if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
       if (event.key === '?' && this.shortcutsOpen) {
         this.shortcutsOpen = false
