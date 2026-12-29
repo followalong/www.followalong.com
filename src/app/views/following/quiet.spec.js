@@ -62,10 +62,24 @@ test('hides the chip when no feed is quiet', () => {
   expect(chip(wrapper)).toBeUndefined()
 })
 
-test('with the chip on and nothing left, says so', async () => {
+test('with the chip on and a nonmatching search, names the search', async () => {
   const wrapper = render([{ id: 'a', title: 'Alpha', quiet: 4 }, { id: 'b', title: 'Beta' }])
 
   await chip(wrapper).trigger('click')
   await wrapper.get('input').setValue('beta')
-  expect(wrapper.text()).toContain('No quiet feeds')
+  expect(chip(wrapper).text()).toBe('Quiet · 1')
+  expect(rows(wrapper)).toHaveLength(0)
+  expect(wrapper.text()).toContain('No quiet feeds match “beta”.')
+  expect(wrapper.text()).not.toContain('No quiet feeds.')
+
+  await wrapper.get('button[aria-label="Clear search"]').trigger('click')
+  expect(chip(wrapper).attributes('aria-pressed')).toBe('true')
+  expect(rows(wrapper)).toHaveLength(1)
+})
+
+test('with the chip off, a nonmatching search uses the normal message', async () => {
+  const wrapper = render([{ id: 'a', title: 'Alpha', quiet: 4 }])
+
+  await wrapper.get('input').setValue('zzz')
+  expect(wrapper.text()).toContain('No feeds match “zzz”.')
 })

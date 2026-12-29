@@ -70,6 +70,10 @@
       </div>
     </EmptyState>
 
+    <EmptyState v-else-if="!feeds.length && quietOnly && quietFeeds.length">
+      No quiet feeds match “{{ filter }}”.
+    </EmptyState>
+
     <EmptyState v-else-if="!feeds.length && quietOnly">
       No quiet feeds.
     </EmptyState>
