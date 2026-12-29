@@ -468,8 +468,8 @@ export default {
     tabTitle () {
       return this.queries.tabTitleForIdentity(this.identity)
     },
-    unreadHomeCount () {
-      return this.queries.unreadHomeCountForIdentity(this.identity)
+    appBadgeCount () {
+      return this.queries.appBadgeCountForIdentity(this.identity, Boolean(this.storekit))
     },
     back () {
       if (this.page.back) return this.page.back
@@ -483,7 +483,7 @@ export default {
       handler (title) { document.title = title }
     },
 
-    unreadHomeCount: {
+    appBadgeCount: {
       immediate: true,
       handler (count) { this.appBadge.show(count) }
     },

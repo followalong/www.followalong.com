@@ -3,6 +3,7 @@ import MultiEventStore from '../state/multi-event-store.js'
 import runners from '../state/runners.js'
 import Queries from '../queries/index.js'
 import Commands from '../commands/index.js'
+import App from './component.vue'
 import AppBadge from './app-badge.js'
 
 const items = (n) => Array.from({ length: n }, (_, i) => ({ guid: `a${i}`, title: `a ${i}`, pubDate: new Date((i + 1) * 86400000).toUTCString() }))
@@ -43,6 +44,47 @@ describe('the app icon badge', () => {
 
     expect(shown()).toEqual(2)
     expect(queries.tabTitleForIdentity(identity)).toEqual('(2) Follow Along')
+  })
+
+  test('the iPhone watcher matches Home after a feed sync and read changes without prompting', async () => {
+    const app = { queries, identity, storekit: {}, appBadge: badge }
+    const update = () => App.watch.appBadgeCount.handler.call(app, App.computed.appBadgeCount.call(app))
+    const homeCount = () => queries.unreadEntriesForSignalLength(identity, queries.signalForIdentity(identity, 'home'))
+    const url = 'https://sync.example/feed'
+    commands.addFeedToIdentity(identity, url, { title: 'Sync' }, [])
+    const rss = async () => ({
+      status: 200,
+      body: '<rss version="2.0"><channel><title>Sync</title><item><guid>visible</guid><title>Visible</title></item><item><guid>muted</guid><title>Muted</title></item></channel></rss>'
+    })
+    queries.addonAdaptersForActionForIdentity = (_, action) => {
+      if (action === 'mutesEntry') return [{ mutesEntry: (entry) => entry.data.title === 'Muted' }]
+      return action === 'rss' ? [{ rss }] : []
+    }
+    update()
+    await commands.fetchFeed(identity, queries.feedsForIdentity(identity).find(feed => feed.url === url))
+    update()
+    expect(invoke.mock.calls.map(([command]) => command)).not.toContain('allow_badge')
+
+    await badge.turnOn()
+    update()
+    expect(homeCount()).toBe(5)
+    expect(shown()).toBe(homeCount())
+    expect(App.computed.appBadgeCount.call({ ...app, storekit: null })).toBe(4)
+    expect(queries.tabTitleForIdentity(identity)).toBe('(4) Follow Along')
+
+    const visible = entries().find(entry => entry.data.title === 'Visible')
+    commands.markEntryAsReadForIdentity(identity, visible)
+    update()
+    expect(shown()).toBe(homeCount())
+    expect(shown()).toBe(4)
+    commands.markEntryAsUnreadForIdentity(identity, visible)
+    update()
+    expect(shown()).toBe(homeCount())
+    expect(shown()).toBe(5)
+    commands.markEntriesAsReadForIdentity(identity, entries())
+    update()
+    expect(shown()).toBe(homeCount())
+    expect(shown()).toBe(0)
   })
 
   test('clears at 0, after Mark all as read', async () => {

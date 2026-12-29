@@ -683,6 +683,8 @@ export default {
     badgeMeta () {
       if (this.badgeDenied) return 'Not allowed. Allow badges for Follow Along in iOS Settings.'
 
+      if (this.app.storekit) return 'Matches Home’s Unread count, including articles hidden by Mute Words. Updates while Follow Along is open.'
+
       return 'Counts unread Home articles except those hidden by Mute Words. Updates while Follow Along is open.'
     },
 
@@ -786,7 +788,7 @@ export default {
 
       this.badgeOn = await this.app.appBadge.turnOn()
       this.badgeDenied = this.app.appBadge.denied
-      this.app.appBadge.show(this.app.queries.unreadHomeCountForIdentity(this.identity))
+      this.app.appBadge.show(this.app.queries.appBadgeCountForIdentity(this.identity, Boolean(this.app.storekit)))
     },
 
     // One line a reader can repeat back: when it happened, what was playing,

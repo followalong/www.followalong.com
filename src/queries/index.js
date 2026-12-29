@@ -345,8 +345,14 @@ class Queries {
     }, ['entries', 'signals'])
   }
 
-  // Unlike the Unread badge, the tab title and the app icon leave out what
-  // Mute Words hides.
+  appBadgeCountForIdentity (identity, isIPhone) {
+    if (!identity) return 0
+    if (!isIPhone) return this.unreadHomeCountForIdentity(identity)
+
+    return this.unreadEntriesForSignalLength(identity, this.signalForIdentity(identity, 'home'))
+  }
+
+  // The tab title and browser badge leave out what Mute Words hides.
   unreadHomeCountForIdentity (identity) {
     if (!identity) return 0
 
