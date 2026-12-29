@@ -6,6 +6,31 @@
 - Discover (looking for new content)
 - Interact in a group (comment / like / share)
 
+## Development
+
+Use Node.js 18.12.1, as specified in `.tool-versions`, and Yarn Classic (1.x).
+Run these commands from the directory containing this README and `package.json`:
+
+```sh
+yarn install --frozen-lockfile
+yarn serve
+```
+
+Open the local URL printed by Vite in your browser.
+Press Ctrl+C in the terminal to stop the server.
+
+Run the unit tests once:
+
+```sh
+CI=1 yarn test:unit
+```
+
+Create a production build:
+
+```sh
+yarn build
+```
+
 ## Releasing
 
 Each push to `main` queues an iOS upload to TestFlight. The upload runs after CI passes.
