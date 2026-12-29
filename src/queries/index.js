@@ -421,6 +421,16 @@ class Queries {
       .length
   }
 
+  // Most unread first; sort is stable, so ties keep the Feeds page order.
+  nextUnreadFeedForIdentity (identity, exceptFeed) {
+    return this.feedsForIdentity(identity)
+      .filter((feed) => feed !== exceptFeed && !this.isFeedPaused(feed))
+      .map((feed) => ({ feed, unread: this.unreadEntriesForFeedLength(identity, feed) }))
+      .filter(({ unread }) => unread > 0)
+      .sort((x, y) => y.unread - x.unread)
+      .map(({ feed }) => feed)[0]
+  }
+
   // entriesForFeed is unread-first, so the newest date is a max, not [0].
   newestEntryAtForFeed (identity, feed) {
     const newest = Math.max(...this.entriesForFeed(identity, feed)

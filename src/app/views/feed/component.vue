@@ -191,7 +191,16 @@
       :message="`${undone.length} marked as read`"
       @undo="undo"
       @close="undone = []"
-    />
+    >
+      <router-link
+        v-if="nextFeed"
+        :to="`/${app.queries.urlForFeed(nextFeed)}`"
+        class="min-h-touch font-semibold underline"
+      >
+        Next unread feed →
+      </router-link>
+      <span v-else>All caught up</span>
+    </UndoToast>
   </div>
 </template>
 
@@ -232,7 +241,8 @@ export default {
       fetching: false,
       resolving: false,
       // Entries the last Catch me up changed, for Undo.
-      undone: []
+      undone: [],
+      nextFeed: null
     }
   },
 
@@ -422,6 +432,7 @@ export default {
 
     catchUpOnFeed () {
       this.undone = this.app.commands.markEntriesAsReadForIdentity(this.identity, this.existingEntries)
+      this.nextFeed = this.app.queries.nextUnreadFeedForIdentity(this.identity, this.feed)
     },
 
     undo () {
