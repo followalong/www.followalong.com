@@ -29,7 +29,7 @@ describe('See which feeds are paused', () => {
   })
 
   story('says so on the row itself, so the list answers it at a glance', () => {
-    const row = app.findAll('[aria-label="Visit Resting Feed feed"]')[0]
+    const row = app.findAll('[aria-label="Visit Resting Feed feed, Paused"]')[0]
 
     expect(row.text()).toContain('Paused')
   })

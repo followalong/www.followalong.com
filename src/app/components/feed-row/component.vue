@@ -4,7 +4,7 @@
     :meta="meta"
     :to="`/${app.queries.urlForFeed(feed)}`"
     :muted="!unread"
-    :aria-label="`Visit ${title} feed${unread ? `, ${unread} unread` : ''}`"
+    :aria-label="`Visit ${title} feed${unread ? `, ${unread} unread` : ''}${paused ? ', Paused' : ''}`"
   >
     <template #leading>
       <span class="h-slot w-slot flex-none rounded-field bg-surface-sunken overflow-hidden flex items-center justify-center">
