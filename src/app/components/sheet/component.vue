@@ -225,6 +225,8 @@ export default {
     },
 
     startDrag (event) {
+      if (event.button !== 0) return
+
       this.dragging = true
       this.settling = false
       this.from = event.clientY

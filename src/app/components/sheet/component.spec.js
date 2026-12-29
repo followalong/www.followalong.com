@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, test, expect, afterEach } from 'vitest'
+import { describe, test, expect, afterEach, vi } from 'vitest'
 import Sheet, { instantSheets } from './component.vue'
 
 // Open sheets are counted across every sheet on the page, so one left mounted
@@ -173,20 +173,37 @@ describe('Sheet', () => {
   })
 
   describe('swiping the handle down', () => {
-    const drag = async (wrapper, distance) => {
+    const drag = async (wrapper, distance, pointerType = 'mouse') => {
       const handle = wrapper.get('[data-sheet-handle]')
 
-      await handle.trigger('pointerdown', { clientY: 0, pointerId: 1 })
+      await handle.trigger('pointerdown', { button: 0, clientY: 0, pointerId: 1, pointerType })
       await handle.trigger('pointermove', { clientY: distance })
       await handle.trigger('pointerup', { clientY: distance })
     }
 
     const offset = (wrapper) => wrapper.get('[data-sheet]').attributes('style') || ''
 
+    test.each([1, 2])('ignores mouse button %i on the handle', async (button) => {
+      const wrapper = sheet()
+      const handle = wrapper.get('[data-sheet-handle]')
+      const capture = vi.fn()
+      handle.element.setPointerCapture = capture
+      const initialOffset = offset(wrapper)
+
+      await handle.trigger('pointerdown', { button, clientY: 0, pointerId: 1, pointerType: 'mouse' })
+      await handle.trigger('pointermove', { clientY: 120 })
+      const movedOffset = offset(wrapper)
+      await handle.trigger('pointerup', { button, clientY: 120 })
+
+      expect(capture).not.toHaveBeenCalled()
+      expect(movedOffset).toBe(initialOffset)
+      expect(wrapper.emitted('close')).toBeUndefined()
+    })
+
     test('follows the finger down', async () => {
       const wrapper = sheet()
 
-      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { clientY: 0, pointerId: 1 })
+      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { button: 0, clientY: 0, pointerId: 1, pointerType: 'touch' })
       await wrapper.get('[data-sheet-handle]').trigger('pointermove', { clientY: 90 })
 
       expect(offset(wrapper)).toContain('translateY(90px)')
@@ -197,24 +214,24 @@ describe('Sheet', () => {
     test('does not follow it up', async () => {
       const wrapper = sheet()
 
-      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { clientY: 0, pointerId: 1 })
+      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { button: 0, clientY: 0, pointerId: 1 })
       await wrapper.get('[data-sheet-handle]').trigger('pointermove', { clientY: -90 })
 
       expect(offset(wrapper)).toContain('translateY(0px)')
     })
 
-    test('closes when dragged far enough', async () => {
+    test.each(['mouse', 'touch'])('closes when dragged far enough by %s', async (pointerType) => {
       const wrapper = sheet()
 
-      await drag(wrapper, 120)
+      await drag(wrapper, 120, pointerType)
 
       expect(wrapper.emitted('close')).toHaveLength(1)
     })
 
-    test('snaps back from a drag too short to mean it', async () => {
+    test.each([20, 72])('snaps back from a drag of %i px', async (distance) => {
       const wrapper = sheet()
 
-      await drag(wrapper, 20)
+      await drag(wrapper, distance)
 
       expect(wrapper.emitted('close')).toBeUndefined()
       expect(offset(wrapper)).toContain('translateY(0px)')
@@ -233,7 +250,7 @@ describe('Sheet', () => {
     test('puts it back when the drag is cancelled', async () => {
       const wrapper = sheet()
 
-      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { clientY: 0, pointerId: 1 })
+      await wrapper.get('[data-sheet-handle]').trigger('pointerdown', { button: 0, clientY: 0, pointerId: 1, pointerType: 'touch' })
       await wrapper.get('[data-sheet-handle]').trigger('pointermove', { clientY: 150 })
       await wrapper.get('[data-sheet-handle]').trigger('pointercancel')
 
