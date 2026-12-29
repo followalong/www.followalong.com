@@ -52,8 +52,8 @@ const PARTS = [
   {
     title: 'How to follow something',
     body: [
-      'Open search from the top bar and paste a feed link. The feed opens, and Follow adds it.',
-      'A feed link is not the site\'s address. It often ends in /feed, /rss or .xml, and most sites link to it in the footer or under an RSS icon.',
+      'Open search from the top bar and paste a site address or feed link. FollowAlong looks for the site\'s feed. If it finds one, the feed preview opens. Tap Follow to add it.',
+      'If FollowAlong finds no feed, look for an RSS link in the site\'s footer or under an RSS icon. Paste that link into search. Feed links often end in /feed, /rss or .xml. Not every site offers a feed.',
       'YouTube: paste any channel, video or playlist link. FollowAlong finds the channel\'s feed. Podcasts: the show\'s page usually offers an RSS link.'
     ]
   },

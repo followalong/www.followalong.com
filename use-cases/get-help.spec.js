@@ -14,6 +14,11 @@ describe('Get help', () => {
     expect(app.text()).toContain('followalong@protonmail.com')
   })
 
+  story('offers a site address first and an RSS link when no feed is found', () => {
+    const help = app.text()
+    expect(help).toMatch(/How to follow something.*paste a site address or feed link.*If FollowAlong finds no feed, look for an RSS link/s)
+  })
+
   story('opens the keyboard reading guide from Help', async () => {
     await app.click('a[href="/help/keyboard"]')
 
