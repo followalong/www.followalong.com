@@ -15,7 +15,7 @@
       class="w-full"
       @play="onPlay"
       @playing="failed = false"
-      @pause="onStop"
+      @pause="onPause"
       @ended="onStop"
       @error="onError"
     >
@@ -44,6 +44,8 @@
 </template>
 
 <script>
+let activeAudio = null
+
 export default {
   props: ['app', 'identity', 'entry'],
   // Names this card as one of the things that can be playing. A feed page
@@ -86,13 +88,24 @@ export default {
       }
     },
 
-    onPlay () {
+    onPlay (event) {
+      const audio = event.currentTarget
+      if (activeAudio && activeAudio.element === audio) return
+
+      const previous = activeAudio
+      activeAudio = { element: audio, owner: this.screen }
       this.playing = true
       this.app.commands.keepScreenAwake(this.screen)
       this.app.commands.notePlaying(this.identity, {
         kind: 'audio',
         title: this.app.queries.titleForEntry(this.entry)
       }, this.screen)
+      if (previous) previous.element.pause()
+    },
+
+    onPause (event) {
+      // A queued pause can arrive after the same episode has resumed.
+      if (event.currentTarget.paused) this.onStop()
     },
 
     // Only the player that took the screen gives it back. A feed page mounts
@@ -101,6 +114,7 @@ export default {
     onStop () {
       if (!this.playing) return
 
+      if (activeAudio && activeAudio.owner === this.screen) activeAudio = null
       this.playing = false
       this.app.commands.letScreenSleep(this.screen)
       this.app.commands.notePlaying(this.identity, null, this.screen)

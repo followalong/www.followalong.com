@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
 import AudioPlayer from './component.vue'
+import WakeLock from '../../../adapters/wake-lock'
 
 const player = (src, commands = { keepScreenAwake: vi.fn(), letScreenSleep: vi.fn(), notePlaying: vi.fn() }) => {
   return mount(AudioPlayer, {
@@ -52,6 +53,66 @@ describe('AudioPlayer', () => {
     expect(other.get('audio').element.play).not.toHaveBeenCalled()
     wrapper.unmount()
     other.unmount()
+  })
+
+  test.each(['unmount', 'resume'])('hands playback and the screen lock to another episode before %s', async (action) => {
+    const sentinel = { release: vi.fn(), addEventListener: vi.fn() }
+    const request = vi.fn().mockResolvedValue(sentinel)
+    const lock = new WakeLock({ navigator: { wakeLock: { request } } })
+    const app = {
+      queries: { audioForEntry: entry => entry.src, titleForEntry: () => 'An episode' },
+      commands: { keepScreenAwake: lock.hold.bind(lock), letScreenSleep: lock.release.bind(lock), notePlaying: vi.fn() }
+    }
+    const episode = id => {
+      const wrapper = mount(AudioPlayer, {
+        props: { app, identity: {}, entry: { id, src: `https://foo.bar/${id}.mp3` } }
+      })
+      const audio = wrapper.get('audio')
+      let paused = true
+      Object.defineProperty(audio.element, 'paused', { get: () => paused })
+      const pause = vi.spyOn(audio.element, 'pause').mockImplementation(() => { paused = true })
+      const load = vi.spyOn(audio.element, 'load').mockImplementation(() => {})
+      const play = () => {
+        paused = false
+        return audio.trigger('play')
+      }
+      return { wrapper, audio, pause, load, play }
+    }
+    const first = episode('first')
+    const second = episode('second')
+
+    await first.play()
+    await flushPromises()
+    first.audio.element.currentTime = 42
+    await second.play()
+    expect(first.pause).toHaveBeenCalledTimes(1)
+    expect(first.audio.element.currentTime).toBe(42)
+
+    if (action === 'resume') {
+      await first.play()
+      await first.audio.trigger('pause') // The event from the first switch arrives after playback resumes.
+      await second.audio.trigger('pause')
+      await first.play()
+      expect(second.pause).toHaveBeenCalledTimes(1)
+      expect(first.pause).toHaveBeenCalledTimes(1)
+      expect(first.audio.element.currentTime).toBe(42)
+      second.wrapper.unmount()
+    } else {
+      await first.audio.trigger('pause')
+      first.wrapper.unmount()
+      expect(second.pause).not.toHaveBeenCalled()
+    }
+
+    for (const { audio, load } of [first, second]) {
+      expect(audio.element.controls).toBe(true)
+      expect(audio.element.preload).toBe('none')
+      expect(load).not.toHaveBeenCalled()
+    }
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(sentinel.release).not.toHaveBeenCalled()
+    const active = action === 'resume' ? first : second
+    active.wrapper.unmount()
+    expect(sentinel.release).toHaveBeenCalledTimes(1)
   })
 
   test.each(['audio', 'source'])('cleans up playback once after an error on %s and can play again', async (target) => {
