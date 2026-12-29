@@ -74,6 +74,45 @@ const FETCHED = (store, event) => {
   delete existing.failureStatus
 }
 
+const DELETE_UNLESS_RESTORED = (restoredAt) => (store, event) => {
+  const existing = store.findByIdWithDeleted(event.collection, event.objectId)
+
+  if (!existing || event.time >= (existing[restoredAt] || 0)) {
+    EventStore.RUNNERS.DELETE(store, event)
+  }
+}
+
+const REFOLLOW = (store, event) => {
+  const feed = store.findByIdWithDeleted(event.collection, event.objectId)
+
+  if (event.time <= Math.max(feed?.deletedAt || 0, feed?.refollowedAt || 0)) return
+
+  EventStore.RUNNERS.UPDATE(store, event)
+  const current = store.findByIdWithDeleted(event.collection, event.objectId)
+
+  Object.assign(current, {
+    _deleted: false,
+    refollowedAt: event.time,
+    updatedAt: 0,
+    storiesOnlyAt: event.data.storiesOnly ? event.time : 0
+  })
+  for (const attr of ['pausedAt', 'etag', 'lastModified', 'failedAt', 'failureCount', 'failureStatus', 'failureReason', 'skippedEntries']) {
+    delete current[attr]
+  }
+}
+
+const RESTORE_ENTRY = (store, event) => {
+  const entry = store.findByIdWithDeleted(event.collection, event.objectId)
+
+  if (event.time <= Math.max(entry?.deletedAt || 0, entry?.restoredAt || 0)) return
+
+  EventStore.RUNNERS.CREATE(store, event)
+  const current = store.findByIdWithDeleted(event.collection, event.objectId)
+  current._deleted = false
+  current.restoredAt = event.time
+  delete current.readAt
+}
+
 // The count rides in the event rather than being incremented here, because
 // this action supersedes: every earlier failure is dropped from the log, so
 // an incrementing runner would replay every time as the first failure.
@@ -196,7 +235,8 @@ const ROLLUP = (store, event) => {
 export default {
   'feeds.create': EventStore.RUNNERS.CREATE, // TODO: We can't use nested func because URL is outside of data; OK because URL is immutable for now
   'feeds.update': EventStore.RUNNERS.UPDATE,
-  'feeds.delete': EventStore.RUNNERS.DELETE,
+  'feeds.delete': DELETE_UNLESS_RESTORED('refollowedAt'),
+  'feeds.refollow': REFOLLOW,
   'feeds.fetched': FETCHED,
   'feeds.fetchFailed': FETCH_FAILED,
   'feeds.skippedEntries': SKIPPED_ENTRIES,
@@ -212,7 +252,8 @@ export default {
   'feeds.unstoriesOnly': UNTIMESTAMP('storiesOnlyAt'),
   'entries.create': EventStore.RUNNERS.CREATE, // TODO: We can't use nested func because feedId is outside of data; OK because feedId is immutable for now
   'entries.update': EventStore.RUNNERS.UPDATE,
-  'entries.delete': EventStore.RUNNERS.DELETE,
+  'entries.delete': DELETE_UNLESS_RESTORED('restoredAt'),
+  'entries.restore': RESTORE_ENTRY,
   'entries.save': DECIDED('savedAt', 'unsavedAt'),
   'entries.unsave': DECIDED('unsavedAt', 'savedAt'),
   'entries.markRead': TIMESTAMP('readAt'),

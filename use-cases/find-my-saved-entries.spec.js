@@ -1,4 +1,4 @@
-import { mountApp, reloadApp, describe, story } from './helper.js'
+import { mountApp, reloadApp, describe, responses, story } from './helper.js'
 import { RIVER_PAGE } from '../src/queries/index.js'
 
 const seed = `
@@ -17,7 +17,10 @@ describe('Find my saved entries', () => {
   }
 
   beforeEach(async () => {
-    app = await mountApp({ state: { abc123: { config: {}, data: seed } } })
+    app = await mountApp({
+      fetch: responses(Array(2).fill('<feed><title>Feed title</title></feed>')),
+      state: { abc123: { config: {}, data: seed } }
+    })
   })
 
   story('is a tab of its own, and the You page does not repeat it', async () => {
@@ -55,6 +58,24 @@ describe('Find my saved entries', () => {
     expect(app.get('[data-reader-save]').attributes('aria-pressed')).toBe('true')
     await app.click('[data-reader-save]')
     expect(app.text()).toContain('Nothing saved')
+  })
+
+  story('opens a saved article after unfollowing its source and reloading', async () => {
+    await save()
+    await app.vm.$router.push('/https://foo.bar/rss.xml')
+    await app.wait()
+    await app.click('[aria-label="Feed menu"]')
+    await app.click('[aria-label="Unfollow Feed title"]')
+
+    app = await reloadApp(app, { path: '/signals/saved' })
+    const { queries, identity } = app.vm
+
+    expect(queries.feedForIdentity(identity, '543')).toBeUndefined()
+    expect(queries.entryForIdentity(identity, 'other')).toBeUndefined()
+    expect(app.findAll('[aria-label="Entry title"]').map((el) => el.text())).toEqual(['Kept entry'])
+    await app.click('[aria-label="Read Kept entry"]')
+    expect(app.get('[role="dialog"]').text()).toContain('This is the full article with more than enough text to open in the reader.')
+    expect(app.get('[data-reader-save]').attributes('aria-pressed')).toBe('true')
   })
 
   story('says so when nothing is saved rather than showing everything', async () => {

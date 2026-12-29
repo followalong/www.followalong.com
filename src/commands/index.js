@@ -83,25 +83,28 @@ class Commands {
   }
 
   addFeedToIdentity (identity, url, data, entries = [], { storiesOnly = false } = {}) {
-    const event = this.track(identity, 'feeds', null, 'create', { url, data })
+    const previous = this.queries.unfollowedFeedWithSavedEntries(identity, url)
+    const event = previous
+      ? this.track(identity, 'feeds', previous.id, 'refollow', { url, data, storiesOnly }, Math.max(Date.now(), previous.deletedAt + 1))
+      : this.track(identity, 'feeds', null, 'create', { url, data })
 
     const feed = this.queries.feedForIdentity(identity, event.objectId)
-    if (storiesOnly) this.markFeedStoriesOnlyForIdentity(identity, feed)
+    if (storiesOnly && !previous) this.markFeedStoriesOnlyForIdentity(identity, feed)
     entries.forEach((entry) => {
       this.upsertEntryForIdentity(identity, feed, entry)
     })
 
-    if (entries.length) this.catchUpOnFeedForIdentity(identity, feed, { keep: BACKLOG_KEEP })
+    if (entries.length) this.catchUpOnFeedForIdentity(identity, feed, { keep: BACKLOG_KEEP, keepSaved: !!previous })
   }
 
   // Marks the feed's unread entries read, oldest first, keeping the newest
   // `keep` as they are. Catch me up keeps nothing; a feed's first fill keeps
   // BACKLOG_KEEP, so a podcast's years of episodes do not land in the river.
-  catchUpOnFeedForIdentity (identity, feed, { keep = 0 } = {}) {
+  catchUpOnFeedForIdentity (identity, feed, { keep = 0, keepSaved = false } = {}) {
     this.queries.sortEntriesByTime(this.queries.entriesForFeed(identity, feed))
       .slice(keep)
       .reverse()
-      .filter((entry) => !this.queries.isEntryRead(entry))
+      .filter((entry) => !this.queries.isEntryRead(entry) && !(keepSaved && this.queries.isEntrySaved(entry)))
       .forEach((entry) => this.markEntryAsReadForIdentity(identity, entry))
   }
 
@@ -132,11 +135,11 @@ class Commands {
   }
 
   removeFeedFromIdentity (identity, feed) {
-    this.track(identity, 'feeds', feed.id, 'delete')
+    this.track(identity, 'feeds', feed.id, 'delete', {}, Math.max(Date.now(), (feed.refollowedAt || 0) + 1))
 
-    this.queries.entriesForFeed(identity, feed).forEach((entry) => {
-      this.track(identity, 'entries', entry.id, 'delete')
-    })
+    this.queries.entriesForFeed(identity, feed)
+      .filter((entry) => !this.queries.isEntrySaved(entry))
+      .forEach((entry) => this.track(identity, 'entries', entry.id, 'delete', {}, Math.max(Date.now(), (entry.restoredAt || 0) + 1)))
   }
 
   // Diagnostics only, and this device's alone: a note on the device, never
@@ -665,6 +668,11 @@ class Commands {
 
   fetchFeed (identity, feed) {
     const url = this.queries.urlForFeed(feed)
+    const refollowedAt = feed.refollowedAt
+    const stillFollowed = () => {
+      const current = this.queries.feedForIdentity(identity, feed.id)
+      return current && current.refollowedAt === refollowedAt
+    }
 
     return this.fetchUrl(identity, 'rss', url, this.queries.validatorsForFeed(feed))
       // Only the request itself counts as the feed refusing us. An error
@@ -672,10 +680,12 @@ class Commands {
       // into a backoff that doubles to a day, so our own bug would read as
       // the feed having gone quiet.
       .catch((e) => {
-        this.trackFetchFailedForIdentity(identity, feed, e)
+        if (stillFollowed()) this.trackFetchFailedForIdentity(identity, feed, e)
         throw e
       })
       .then((response) => {
+        if (!stillFollowed()) return
+
         // The feed told us it has not changed, so there is no body to read and
         // nothing to compare. Keep the validators we asked with.
         if (response.status === NOT_MODIFIED) {
@@ -735,7 +745,9 @@ class Commands {
 
         if (firstFill) this.catchUpOnFeedForIdentity(identity, feed, { keep: BACKLOG_KEEP })
       })
-      .then(() => this.lookUpIconForFeed(identity, feed))
+      .then(() => {
+        if (stillFollowed()) return this.lookUpIconForFeed(identity, feed)
+      })
   }
 
   trackFetchedForIdentity (identity, feed, { etag, lastModified } = {}) {
@@ -842,7 +854,13 @@ class Commands {
     const found = this.queries.entryForFeedForIdentity(identity, feed, key)
 
     if (!found) {
-      const event = this.track(identity, 'entries', this.idForEntry(feed, key), 'create', { feedId: feed.id, data })
+      const id = this.idForEntry(feed, key)
+      const deleted = feed.refollowedAt
+        ? this.queries.deletedEntryForIdentity(identity, id)
+        : undefined
+      const event = deleted
+        ? this.track(identity, 'entries', id, 'restore', { feedId: feed.id, data }, Math.max(Date.now(), deleted.deletedAt + 1))
+        : this.track(identity, 'entries', id, 'create', { feedId: feed.id, data })
       const entry = this.queries.entryForIdentity(identity, event.objectId)
 
       if (lastReadDateForFeed > this.queries.dateForEntry({ data }).getTime()) {
@@ -1206,11 +1224,11 @@ class Commands {
   }
 
   // Everything the identity is, as one payload.
-  projectionOfIdentity (identity, entries) {
+  projectionOfIdentity (identity, entries = this.queries.entriesWorthKeepingForIdentity(identity)) {
     return {
       identity,
-      feeds: this.queries.allFeedsForIdentity(identity),
-      entries: entries || this.queries.entriesWorthKeepingForIdentity(identity),
+      feeds: this.queries.feedsForProjection(identity, entries),
+      entries,
       signals: this.queries.signalsForIdentityForProjection(identity),
       addons: this.queries.addonsForIdentity(identity)
     }

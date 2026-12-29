@@ -237,11 +237,12 @@ class Queries {
     }, ['entries'])
   }
 
-  // What the reader sees: entries of Stories only feeds belong to Story Coverage.
+  // Stories only entries belong to Story Coverage; retained entries from
+  // unfollowed feeds belong to Saved.
   entriesForIdentity (identity) {
     return this._memo(identity, 'entries', () => {
-      const hidden = new Set(this.allFeedsForIdentity(identity)
-        .filter((feed) => this.isFeedStoriesOnly(feed))
+      const hidden = new Set(this.state.rawCollection(identity.id, 'feeds')
+        .filter((feed) => feed._deleted || this.isFeedStoriesOnly(feed))
         .map((feed) => feed.id))
       const all = this.allEntriesForIdentity(identity)
 
@@ -284,7 +285,7 @@ class Queries {
       }
 
       return entries
-    }, ['entries', 'signals'])
+    }, ['entries', 'feeds', 'signals'])
   }
 
   keyForSignal (signal) {
@@ -354,7 +355,7 @@ class Queries {
 
       return this.filterMutedEntries(identity, this.entriesForSignal(identity, home))
         .filter((entry) => !this.isEntryRead(entry)).length
-    }, ['entries', 'signals', 'addons'])
+    }, ['entries', 'feeds', 'signals', 'addons'])
   }
 
   tabTitleForIdentity (identity) {
@@ -509,6 +510,12 @@ class Queries {
     return this.state.findById(identity.id, 'entries', entryId)
   }
 
+  deletedEntryForIdentity (identity, entryId) {
+    const entry = this.state.findByIdWithDeleted(identity.id, 'entries', entryId)
+
+    return entry && entry._deleted ? entry : undefined
+  }
+
   entryForFeedForIdentity (identity, feed, key) {
     const entry = this._entryIndex(identity).byKey.get(`${feed.id}\u0000${key}`)
 
@@ -543,6 +550,21 @@ class Queries {
       return this.state.findAll(identity.id, 'feeds')
         .sort(SORT_BY_FEED_TITLE(this))
     }, ['feeds'])
+  }
+
+  unfollowedFeedWithSavedEntries (identity, url) {
+    return this.state.rawCollection(identity.id, 'feeds').find((feed) =>
+      feed._deleted && this.urlForFeed(feed) === url &&
+      this.rawEntriesForFeed(identity, feed).some((entry) => !entry._deleted && this.isEntrySaved(entry))
+    )
+  }
+
+  feedsForProjection (identity, entries) {
+    const sources = new Set(entries.map((entry) => entry.feedId))
+    const detached = this.state.rawCollection(identity.id, 'feeds')
+      .filter((feed) => feed._deleted && sources.has(feed.id))
+
+    return this.allFeedsForIdentity(identity).concat(detached)
   }
 
   feedsForIdentity (identity) {

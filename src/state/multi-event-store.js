@@ -222,6 +222,10 @@ class MultipleEventStore extends EventStore {
       .find((item) => item)
   }
 
+  findByIdWithDeleted (dbId, collection, id) {
+    return this._dbs[dbId]?.findByIdWithDeleted(collection, id)
+  }
+
   restore (...args) {
     return this._config
       .iterate((value, dbId) => {
