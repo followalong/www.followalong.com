@@ -1,4 +1,5 @@
 import { mountApp, describe, story, event } from './helper.js'
+import { CHANGELOG_URL } from '../src/commands/seed.js'
 
 describe('Dismiss the intro', () => {
   let app
@@ -39,6 +40,34 @@ describe('Dismiss the intro', () => {
     await app.wait()
 
     expect(app.find('[data-intro]').exists()).toBe(false)
+  })
+
+  describe('Following a feed', () => {
+    const withFeeds = async (extraEvents = '') => mountApp({
+      state: {
+        abc123: {
+          config: {},
+          data: `
+            0/identities/abc123/create/v2.1 {"name":"My Account"}
+            1/signals/134/create/v2.1 {"data":{"title":"Home","permalink":"home","order":"0"}}
+            2/feeds/543/create/v2.1 {"url":"${CHANGELOG_URL}","data":{"title":"Changelog"}}
+            ${extraEvents}
+          `
+        }
+      }
+    })
+
+    story('takes it off the river with the changelog and another feed', async () => {
+      app = await withFeeds('3/feeds/544/create/v2.1 {"url":"https://foo.bar/rss.xml","data":{"title":"A feed"}}')
+
+      expect(app.find('[data-intro]').exists()).toBe(false)
+    })
+
+    story('keeps it when the changelog is the only feed', async () => {
+      app = await withFeeds()
+
+      expect(app.find('[data-intro]').exists()).toBe(true)
+    })
   })
 
   describe('Dismissing it', () => {

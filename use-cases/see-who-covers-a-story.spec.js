@@ -205,7 +205,6 @@ describe('See who covers a story', () => {
   describe('Installing it', () => {
     beforeEach(async () => {
       await start({ lines: [] })
-      await app.click('[aria-label="Dismiss intro"]')
       await app.click('a[href="/marketplace"]:not(nav a)')
       expect(app.find('[aria-label="Back"]').attributes('href')).toEqual('/signals/home')
       expect(app.find('section h2').text()).toEqual('Reading')

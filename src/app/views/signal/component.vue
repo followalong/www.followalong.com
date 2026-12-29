@@ -259,6 +259,7 @@ import PullToRefresh from 'pulltorefreshjs'
 import openPage from '../../open-page.js'
 import ago from '../../ago.js'
 import { RIVER_PAGE } from '../../../queries/index.js'
+import { CHANGELOG_URL } from '../../../commands/seed.js'
 
 const DISTANCE_FROM_BOTTOM = 500
 
@@ -381,7 +382,11 @@ export default {
 
     // On the river only: a saved list is not where someone meets the app.
     showIntro () {
-      return this.isHome && this.app.queries.hintIsShown(this.identity, 'intro')
+      return this.isHome && !this.followsOwnFeed && this.app.queries.hintIsShown(this.identity, 'intro')
+    },
+
+    followsOwnFeed () {
+      return this.app.queries.feedsForIdentity(this.identity).some((feed) => feed.url !== CHANGELOG_URL)
     },
 
     followsAnything () {
