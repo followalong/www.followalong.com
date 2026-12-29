@@ -19,14 +19,13 @@
     <input
       ref="input"
       v-bind="$attrs"
-      :value="modelValue"
+      v-model="query"
       :placeholder="PLACEHOLDERS[scope]"
       type="text"
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
       class="flex-1 min-w-0 bg-transparent text-field leading-none text-ink placeholder:text-ink-subtle outline-none"
-      @input="$emit('update:modelValue', $event.target.value)"
     >
     <button
       v-if="modelValue"
@@ -73,6 +72,16 @@ export default {
   },
   emits: ['update:modelValue'],
   data: () => ({ PLACEHOLDERS }),
+  computed: {
+    query: {
+      get () {
+        return this.modelValue
+      },
+      set (value) {
+        this.$emit('update:modelValue', value)
+      }
+    }
+  },
   methods: {
     clear () {
       this.$emit('update:modelValue', '')
