@@ -310,6 +310,7 @@ import UndoToast from '../../components/undo-toast/component.vue'
 import PullToRefresh from 'pulltorefreshjs'
 import openPage from '../../open-page.js'
 import ago from '../../ago.js'
+import { tapHaptic } from '../../haptic.js'
 import { RIVER_PAGE } from '../../../queries/index.js'
 import { CHANGELOG_URL } from '../../../commands/seed.js'
 
@@ -766,6 +767,7 @@ export default {
       commands[apply](this.identity, entry)
       this.swiped = { entry, restore, message }
       this.swipeCount++
+      if (this.isHome) tapHaptic()
     },
 
     swipeClick (event) {

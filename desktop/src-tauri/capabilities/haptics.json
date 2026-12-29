@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "haptics",
+  "description": "Tap a light haptic when a Home swipe completes. iOS only.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "haptics:allow-impact-feedback"
+  ],
+  "platforms": [
+    "iOS"
+  ]
+}

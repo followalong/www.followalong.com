@@ -27,6 +27,8 @@ objc2 = "0.6"
 objc2 = "0.6"
 block2 = "0.6"
 tauri-plugin-storekit = { path = "plugins/storekit" }
+# A light tap confirms a Home swipe.
+tauri-plugin-haptics = "2"
 
 [profile.release]
 opt-level = "s"

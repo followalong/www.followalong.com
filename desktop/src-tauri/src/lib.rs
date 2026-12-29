@@ -144,6 +144,8 @@ pub fn run() {
     // window.__TAURI__.storekit, and that is how the page tells the iOS build apart.
     #[cfg(target_os = "ios")]
     let builder = builder.plugin(tauri_plugin_storekit::init());
+    #[cfg(target_os = "ios")]
+    let builder = builder.plugin(tauri_plugin_haptics::init());
 
     #[cfg(target_os = "macos")]
     let builder = builder.invoke_handler(tauri::generate_handler![open_url, save_file, probe::abort_modal]);

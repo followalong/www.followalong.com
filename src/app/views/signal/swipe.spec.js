@@ -12,7 +12,10 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(WIDTH)
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 function render ({ read = false, saved = false, signal = 'home', entries = [{ id: 1 }] } = {}) {
   const [entry] = entries
@@ -172,4 +175,42 @@ test('a short swipe and a vertical drag change nothing', async () => {
   expect(commands.markEntryAsUnreadForIdentity).not.toHaveBeenCalled()
   expect(wrapper.find('[data-undo-toast]').exists()).toBe(false)
   expect(row.attributes('style') || '').not.toContain('translateX(-')
+})
+
+test.each([
+  [1, 'markEntryAsReadForIdentity'],
+  [-1, 'saveEntryForIdentity']
+])('a completed Home swipe in direction %s taps once', async (direction, command) => {
+  const invoke = vi.fn().mockResolvedValue(null)
+  vi.stubGlobal('__TAURI__', { storekit: {}, core: { invoke } })
+  const { wrapper, commands, entry } = render()
+
+  await drag(wrapper.get('[data-swipe-row]'), direction * WIDTH * 0.4)
+  expect(commands[command]).toHaveBeenCalledWith({}, entry)
+  expect(invoke.mock.calls).toEqual([['plugin:haptics|impact_feedback', { style: 'light' }]])
+})
+
+test('a short swipe, a vertical scroll and a cancelled swipe tap no haptic', async () => {
+  const invoke = vi.fn().mockResolvedValue(null)
+  vi.stubGlobal('__TAURI__', { storekit: {}, core: { invoke } })
+  const { wrapper } = render()
+  const row = wrapper.get('[data-swipe-row]')
+
+  await drag(row, -WIDTH * 0.1)
+  await drag(row, 10, 200)
+  await row.trigger('touchstart', { touches: [{ clientX: 100, clientY: 100 }] })
+  await row.trigger('touchmove', { touches: [{ clientX: 250, clientY: 100 }] })
+  await row.trigger('touchcancel')
+  expect(invoke).not.toHaveBeenCalled()
+})
+
+test('Home swipes mark read and save without a native API', async () => {
+  vi.stubGlobal('__TAURI__', undefined)
+  const { wrapper, commands, entry } = render()
+  const row = wrapper.get('[data-swipe-row]')
+
+  await drag(row, WIDTH * 0.4)
+  await drag(row, -WIDTH * 0.4)
+  expect(commands.markEntryAsReadForIdentity).toHaveBeenCalledWith({}, entry)
+  expect(commands.saveEntryForIdentity).toHaveBeenCalledWith({}, entry)
 })
