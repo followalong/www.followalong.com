@@ -59,14 +59,29 @@
       >
         {{ saved ? 'Saved' : 'Save' }}
       </Button>
-      <Button
+      <div
         v-if="link && app && app.shareLink"
-        data-reader-share
-        variant="secondary"
-        @click="share"
+        class="flex items-center gap-x-2 gap-y-1 flex-wrap"
       >
-        {{ copied ? 'Link copied' : 'Share' }}
-      </Button>
+        <Button
+          data-reader-share
+          variant="secondary"
+          class="min-h-touch"
+          :aria-disabled="activeShare !== null"
+          :aria-describedby="shareFailed ? shareErrorId : null"
+          @click="share"
+        >
+          {{ shareLabel }}
+        </Button>
+        <p
+          :id="shareErrorId"
+          role="alert"
+          class="text-meta text-ink-body"
+          :class="{ 'sr-only': !shareFailed }"
+        >
+          {{ shareFailed ? 'Could not share the link.' : '' }}
+        </p>
+      </div>
       <Button
         data-reader-skip
         variant="secondary"
@@ -93,6 +108,7 @@ import Button from '../button/component.vue'
 
 // A reader swap reuses the same Back entry, even on engines with slow popstate.
 let readerHistoryInTransit = false
+let readerSequence = 0
 
 export function finishReaderSwap () {
   if (!readerHistoryInTransit) return
@@ -124,9 +140,21 @@ export default {
   },
   emits: ['close', 'done', 'skip'],
   data () {
-    return { copied: false, pushed: false, size: savedSize() }
+    return {
+      copied: false,
+      shareFailed: false,
+      shareErrorId: `reader-share-error-${++readerSequence}`,
+      activeShare: null,
+      pushed: false,
+      size: savedSize()
+    }
   },
   computed: {
+    shareLabel () {
+      if (this.shareFailed) return 'Retry share'
+
+      return this.copied ? 'Link copied' : 'Share'
+    },
     sizeClass () {
       return SIZE_CLASSES[this.size]
     },
@@ -144,9 +172,13 @@ export default {
   // Back on a phone or browser means "close the reader", not "leave Home".
   // The entry copies the router's state so the router sees the same page.
   watch: {
+    entryId: 'resetShare',
+    link: 'resetShare',
     open: {
       immediate: true,
       handler (value) {
+        if (!value) this.resetShare()
+
         if (value && !this.pushed) {
           if (!readerHistoryInTransit) history.pushState({ ...history.state }, '')
           readerHistoryInTransit = false
@@ -161,6 +193,7 @@ export default {
     }
   },
   unmounted () {
+    this.resetShare()
     if (this.pushed) {
       this.release()
       history.back()
@@ -171,10 +204,27 @@ export default {
       this.size = size
       if (typeof localStorage !== 'undefined') localStorage.setItem(SIZE_KEY, String(size))
     },
-    share () {
-      return this.app.shareLink(this.title, this.link, { copy: this.app.copyToClipboard }).then((result) => {
-        this.copied = result === 'copied'
-      })
+    resetShare () {
+      this.activeShare = null
+      this.copied = false
+      this.shareFailed = false
+    },
+
+    async share () {
+      if (!this.open || this.activeShare !== null) return
+
+      this.resetShare()
+      const attempt = Symbol('share')
+      this.activeShare = attempt
+
+      try {
+        const result = await this.app.shareLink(this.title, this.link, { copy: this.app.copyToClipboard })
+        if (this.activeShare === attempt) this.copied = result === 'copied'
+      } catch {
+        if (this.activeShare === attempt) this.shareFailed = true
+      } finally {
+        if (this.activeShare === attempt) this.activeShare = null
+      }
     },
 
     onBack () {

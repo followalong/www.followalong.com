@@ -1,6 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, test, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest'
 import EntryReader from './component.vue'
+import shareArticle from '../../share-link.js'
 
 const reader = (props) => {
   return mount(EntryReader, {
@@ -79,6 +80,94 @@ describe('EntryReader', () => {
 
   test('drops Share when the entry has no link', () => {
     expect(reader({ app: { shareLink: vi.fn() } }).find('[data-reader-share]').exists()).toBe(false)
+  })
+
+  test('shows a failed share and retries with the current title and original link', async () => {
+    const share = vi.fn().mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce()
+    const link = 'https://example.com/post'
+    const wrapper = reader({ link, app: { shareLink: (title, url) => shareArticle(title, url, { share }) } })
+    const button = wrapper.get('[data-reader-share]')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Could not share the link.')
+    expect(button.text()).toBe('Retry share')
+
+    await wrapper.setProps({ title: 'Updated title' })
+    await button.trigger('click')
+    await flushPromises()
+    expect(share).toHaveBeenLastCalledWith({ title: 'Updated title', url: link })
+    expect(wrapper.get('[role="alert"]').text()).toBe('')
+    expect(button.text()).toBe('Share')
+  })
+
+  test.each([
+    () => Promise.reject(new Error('Clipboard unavailable')),
+    () => { throw new Error('Clipboard unavailable') }
+  ])('shows clipboard failure and confirms a successful retry', async (failCopy) => {
+    const copyToClipboard = vi.fn().mockImplementationOnce(failCopy).mockResolvedValueOnce()
+    const wrapper = reader({
+      link: 'https://example.com/post',
+      app: { shareLink: shareArticle, copyToClipboard }
+    })
+    const button = wrapper.get('[data-reader-share]')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Retry share')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Could not share the link.')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Link copied')
+    expect(wrapper.get('[role="alert"]').text()).toBe('')
+  })
+
+  test('clears a prior failure when a retry is cancelled or the article changes', async () => {
+    const failure = new Error('Unavailable')
+    const shareLink = vi.fn()
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce('cancelled')
+      .mockRejectedValueOnce(failure)
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink } })
+    const button = wrapper.get('[data-reader-share]')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Retry share')
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Share')
+    expect(wrapper.get('[role="alert"]').text()).toBe('')
+
+    await button.trigger('click')
+    await flushPromises()
+    expect(button.text()).toBe('Retry share')
+    await wrapper.setProps({ entryId: '6364' })
+    expect(button.text()).toBe('Share')
+    expect(wrapper.get('[role="alert"]').text()).toBe('')
+  })
+
+  test.each(['link change', 'reopen'])('ignores a pending share after %s', async (change) => {
+    let rejectShare
+    const shareLink = vi.fn(() => new Promise((resolve, reject) => { rejectShare = reject }))
+    const wrapper = reader({ link: 'https://example.com/post', app: { shareLink } })
+
+    await wrapper.get('[data-reader-share]').trigger('click')
+    expect(wrapper.get('[data-reader-share]').attributes('aria-disabled')).toBe('true')
+    await wrapper.get('[data-reader-share]').trigger('click')
+    expect(shareLink).toHaveBeenCalledTimes(1)
+
+    if (change === 'reopen') {
+      await wrapper.setProps({ open: false })
+      await wrapper.setProps({ open: true })
+    } else {
+      await wrapper.setProps({ link: 'https://example.com/another' })
+    }
+    rejectShare(new Error('Unavailable'))
+    await flushPromises()
+    expect(wrapper.get('[data-reader-share]').text()).toBe('Share')
+    expect(wrapper.get('[role="alert"]').text()).toBe('')
   })
 
   test('Back closes the reader and leaves the page where it was', async () => {
