@@ -66,6 +66,23 @@ async function drag (row, dx, dy = 0) {
   await row.trigger('touchend', { changedTouches: [{ clientX: 200 + dx, clientY: 100 + dy }] })
 }
 
+test('adding a finger cancels a swipe without changing the entry', async () => {
+  const { wrapper, commands } = render()
+  const row = wrapper.get('[data-swipe-row]')
+  const start = { clientX: 100, clientY: 100 }
+  const moved = { clientX: 230, clientY: 100 }
+
+  await row.trigger('touchstart', { touches: [start] })
+  await row.trigger('touchmove', { touches: [moved] })
+  await row.trigger('touchstart', { touches: [moved, start] })
+  await row.trigger('touchmove', { touches: [{ clientX: 370, clientY: 100 }, start] })
+  await row.trigger('touchend', { touches: [start] })
+
+  expect(commands.markEntryAsReadForIdentity).not.toHaveBeenCalled()
+  expect(commands.saveEntryForIdentity).not.toHaveBeenCalled()
+  expect(row.classes()).toContain('touch-pinch-zoom')
+})
+
 test('a right swipe past the threshold marks an unread entry read, and Undo marks it unread', async () => {
   const { wrapper, commands, entry } = render()
 

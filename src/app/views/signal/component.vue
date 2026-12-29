@@ -186,7 +186,7 @@
         <div
           v-if="item.length === 1"
           data-swipe-row
-          class="touch-pan-y"
+          class="touch-pan-y touch-pinch-zoom"
           :class="swipe.id === item[0].id ? '' : 'transition-transform'"
           :style="swipe.id === item[0].id && swipe.dx ? { transform: `translateX(${swipe.dx}px)` } : null"
           @touchstart="swipeStart(item[0], $event)"
@@ -766,12 +766,21 @@ export default {
 
     // Touch only, so mouse drags on the desktop do nothing.
     swipeStart (entry, event) {
+      if (event.touches.length !== 1) {
+        this.swipe = {}
+        return
+      }
+
       const { clientX, clientY } = event.touches[0]
       this.swipe = { id: entry.id, entry, x: clientX, y: clientY, dx: 0, axis: null, width: event.currentTarget.offsetWidth }
     },
 
     swipeMove (event) {
       if (!this.swipe.id) return
+      if (event.touches.length !== 1) {
+        this.swipe = {}
+        return
+      }
 
       const dx = event.touches[0].clientX - this.swipe.x
       const dy = event.touches[0].clientY - this.swipe.y
