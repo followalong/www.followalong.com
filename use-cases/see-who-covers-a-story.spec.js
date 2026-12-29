@@ -302,7 +302,7 @@ describe('See who covers a story', () => {
     })
 
     story('saves one of its entries', async () => {
-      await app.click('[data-story-source] [aria-label="Save a1"]')
+      await app.click('[data-story-source] [aria-label="Save Regulator approves unproven cancer test"]')
 
       expect(app.vm.queries.savedEntriesForIdentity(app.vm.identity).map(({ id }) => id)).toEqual(['a1'])
     })

@@ -40,28 +40,28 @@ describe('Open a reader only when asked', () => {
   afterEach(() => app.unmount())
 
   story('keeps the entry unread until explicitly marked read', async () => {
-    const opener = app.get('button[aria-label="Toggle entry content e4"]')
+    const opener = app.get('button[aria-label="Toggle entry content Entry 4"]')
     opener.element.focus()
     // jsdom does not synthesize a native button click on Enter.
     opener.element.click()
     await app.wait()
 
     expect(document.activeElement).toBe(app.get('[data-sheet-close]').element)
-    expect(app.find('[aria-label="Mark as read e4"]').exists()).toBe(true)
+    expect(app.find('[aria-label="Mark as read Entry 4"]').exists()).toBe(true)
 
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await app.wait()
 
     expect(app.find('[data-sheet]').exists()).toBe(false)
     expect(document.activeElement).toBe(opener.element)
-    expect(app.find('[aria-label="Mark as read e4"]').exists()).toBe(true)
+    expect(app.find('[aria-label="Mark as read Entry 4"]').exists()).toBe(true)
 
-    await app.click('[aria-label="Toggle entry content e4"]')
+    await app.click('[aria-label="Toggle entry content Entry 4"]')
     expect(app.get('[data-reader-done]').text()).toBe('Mark read & close')
     await app.click('[data-reader-done]')
 
     expect(app.find('[data-sheet]').exists()).toBe(false)
-    expect(app.find('[aria-label="Mark as unread e4"]').exists()).toBe(true)
+    expect(app.find('[aria-label="Mark as unread Entry 4"]').exists()).toBe(true)
   })
 
   story('builds no readers for a feed nobody has opened one on', () => {
@@ -71,7 +71,7 @@ describe('Open a reader only when asked', () => {
 
   describe('Opening one', () => {
     beforeEach(async () => {
-      await app.click('[aria-label="Toggle entry content e4"]')
+      await app.click('[aria-label="Toggle entry content Entry 4"]')
     })
 
     story('builds the one that was asked for, and only that one', () => {

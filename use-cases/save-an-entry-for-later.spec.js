@@ -65,11 +65,11 @@ describe('Save an entry for later', () => {
       }
     })
 
-    await app.click(`[aria-label="Save ${entryId}"]`)
+    await app.click('[aria-label="Save Entry title"]')
   })
 
   story('toggles the marker', () => {
-    expect(app.findAll(`[aria-label="Unsave ${entryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Unsave Entry title"]').length).toEqual(1)
   })
 
   test('collects it under the Saved signal', async () => {
@@ -82,9 +82,9 @@ describe('Save an entry for later', () => {
   })
 
   test('lets me take it back out again', async () => {
-    await app.click(`[aria-label="Unsave ${entryId}"]`)
+    await app.click('[aria-label="Unsave Entry title"]')
 
-    expect(app.findAll(`[aria-label="Save ${entryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Save Entry title"]').length).toEqual(1)
 
     await app.vm.$router.push('/signals/saved')
     await app.wait()

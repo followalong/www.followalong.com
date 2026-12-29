@@ -20,11 +20,11 @@ describe('Save an entry', () => {
       }
     })
 
-    await app.click(`[aria-label="Save ${entryId}"]`)
+    await app.click('[aria-label="Save Entry title"]')
   })
 
   story('toggles the marker', () => {
-    expect(app.findAll(`[aria-label="Unsave ${entryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Unsave Entry title"]').length).toEqual(1)
   })
 
   story('adds a Saved signal to look at them in', () => {
@@ -45,7 +45,7 @@ describe('Save an entry', () => {
 
   describe('Unsaving it', () => {
     beforeEach(async () => {
-      await app.click(`[aria-label="Unsave ${entryId}"]`)
+      await app.click('[aria-label="Unsave Entry title"]')
     })
 
     story('drops it from the signal', () => {

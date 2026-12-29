@@ -27,8 +27,8 @@ describe('Roll up an identity with something saved', () => {
   beforeEach(async () => {
     app = await mountApp({ state: { abc123: { config: {}, data: seed } } })
 
-    await app.click('[aria-label="Save kept"]')
-    await app.click('[aria-label="Mark as read kept"]')
+    await app.click('[aria-label="Save Kept entry"]')
+    await app.click('[aria-label="Mark as read Kept entry"]')
 
     await app.vm.commands.createProjectionForIdentity(app.vm.identity)
     await app.wait()

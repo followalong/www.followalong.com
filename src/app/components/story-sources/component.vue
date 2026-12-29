@@ -47,7 +47,7 @@
 
         <SaveStar
           :saved="app.queries.isEntrySaved(row.entry)"
-          :subject="`${row.entry.id}`"
+          :subject="app.queries.titleForEntry(row.entry) || 'untitled entry'"
           class="mt-2"
           @toggle="$emit('save', row.entry)"
         />

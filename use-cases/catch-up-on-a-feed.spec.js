@@ -43,7 +43,7 @@ describe('Catch up on a feed', () => {
   })
 
   story('toggles the marker', () => {
-    expect(app.findAll(`[aria-label="Mark as unread ${entryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Mark as unread Entry title"]').length).toEqual(1)
   })
 
   event('entries.markRead', {

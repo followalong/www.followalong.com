@@ -59,7 +59,7 @@ describe('Sync to S3', () => {
 
       bucket.requests.length = 0
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
     })
 
     story('pushes the event log to the configured bucket', () => {
@@ -88,7 +88,7 @@ describe('Sync to S3', () => {
 
       bucket.requests.length = 0
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       // Encrypting is asynchronous now, so wait for the upload itself rather
       // than for the debounce that schedules it.
@@ -128,7 +128,7 @@ describe('Sync to S3', () => {
         remote: '5/entries/6363/markUnread/v2.3 {}'
       })
 
-      expect(app.findAll('[aria-label="Mark as unread 6363"]').length).toEqual(1)
+      expect(app.findAll('[aria-label="Mark as unread Entry title"]').length).toEqual(1)
     })
 
     // The whole point of reading first: what is already in the bucket has to
@@ -139,7 +139,7 @@ describe('Sync to S3', () => {
 
       bucket.requests.length = 0
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(writes().length).toEqual(0)
       expect(app.vm.queries.syncStatusForIdentity(app.vm.identity).status).toEqual('failed')
@@ -152,7 +152,7 @@ describe('Sync to S3', () => {
 
       bucket.requests.length = 0
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(writes().length).toEqual(1)
       expect(app.vm.queries.syncStatusForIdentity(app.vm.identity).status).toEqual('saved')
@@ -204,7 +204,7 @@ describe('Sync to S3', () => {
 
       bucket.requests.length = 0
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(writes().length).toBeGreaterThan(0)
       expect(app.vm.queries.syncStatusForIdentity(app.vm.identity).status).toEqual('saved')
@@ -213,7 +213,7 @@ describe('Sync to S3', () => {
     test('remembers the copy it read, so the next read is conditional on it', async () => {
       app = await mount()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(reads()[1].headers['if-none-match']).toEqual('"remote"')
     })
@@ -221,8 +221,8 @@ describe('Sync to S3', () => {
     test('remembers the copy it wrote, rather than fetching it back to find out', async () => {
       app = await mount()
 
-      await app.click('[aria-label="Mark as read 6363"]')
-      await app.click('[aria-label="Mark as unread 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
+      await app.click('[aria-label="Mark as unread Entry title"]')
 
       expect(reads()[2].headers['if-none-match']).toEqual('"written"')
     })
@@ -232,7 +232,7 @@ describe('Sync to S3', () => {
     test('keeps the version it saw out of the log', async () => {
       app = await mount()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(app.vm.queries.eventsToFile(app.vm.identity)).not.toContain('remoteEtag')
       expect(app.vm.state.getConfig('abc123').remoteEtag).toEqual('"written"')
@@ -258,7 +258,7 @@ describe('Sync to S3', () => {
     story('does not send it again', async () => {
       app = await withARealBucket()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(sent()).toEqual(1)
 
@@ -271,7 +271,7 @@ describe('Sync to S3', () => {
     test('says it is saved even so', async () => {
       app = await withARealBucket()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
       await app.vm.commands.syncIdentity(app.vm.identity)
 
       expect(app.vm.queries.syncStatusForIdentity(app.vm.identity).status).toEqual('saved')
@@ -280,11 +280,11 @@ describe('Sync to S3', () => {
     test('sends it again as soon as something changes', async () => {
       app = await withARealBucket()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(sent()).toEqual(1)
 
-      await app.click('[aria-label="Mark as unread 6363"]')
+      await app.click('[aria-label="Mark as unread Entry title"]')
 
       expect(sent()).toEqual(2)
     })
@@ -301,7 +301,7 @@ describe('Sync to S3', () => {
         }
       })
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(app.vm.queries.syncStatusForIdentity(app.vm.identity).status).toEqual('failed')
 
@@ -317,7 +317,7 @@ describe('Sync to S3', () => {
     test('sends it when the bucket has moved on', async () => {
       app = await withARealBucket()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       const before = sent()
 
@@ -331,7 +331,7 @@ describe('Sync to S3', () => {
     test('keeps what it remembers out of the log', async () => {
       app = await withARealBucket()
 
-      await app.click('[aria-label="Mark as read 6363"]')
+      await app.click('[aria-label="Mark as read Entry title"]')
 
       expect(app.vm.queries.eventsToFile(app.vm.identity)).not.toContain('remoteFingerprint')
       expect(app.vm.state.getConfig('abc123').remoteFingerprint).toBeTruthy()

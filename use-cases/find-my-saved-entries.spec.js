@@ -13,7 +13,7 @@ describe('Find my saved entries', () => {
   let app
 
   const save = async () => {
-    await app.click('[aria-label="Save kept"]')
+    await app.click('[aria-label="Save Kept entry"]')
   }
 
   beforeEach(async () => {
@@ -43,7 +43,7 @@ describe('Find my saved entries', () => {
   })
 
   story('saves from the reader and shows Saved when reopened after reload', async () => {
-    await app.click('[aria-label="Read kept"]')
+    await app.click('[aria-label="Read Kept entry"]')
     expect(app.get('[role="dialog"]').attributes('aria-label')).toBe('Kept entry')
     expect(app.get('[data-reader-save]').text()).toBe('Save')
     await app.click('[data-reader-save]')
@@ -51,7 +51,7 @@ describe('Find my saved entries', () => {
     await app.click('[data-sheet-close]')
 
     app = await reloadApp(app, { path: '/signals/saved' })
-    await app.click('[aria-label="Read kept"]')
+    await app.click('[aria-label="Read Kept entry"]')
     expect(app.get('[data-reader-save]').attributes('aria-pressed')).toBe('true')
     await app.click('[data-reader-save]')
     expect(app.text()).toContain('Nothing saved')
@@ -100,7 +100,7 @@ describe('Filter saved entries', () => {
     expect(titles()).toEqual(['Kept entry'])
     expect(decisions()).toEqual(before)
 
-    await app.click('[aria-label="Read kept"]')
+    await app.click('[aria-label="Read Kept entry"]')
     expect(app.get('[role="dialog"]').attributes('aria-label')).toBe('Kept entry')
     await app.click('[data-sheet-close]')
     expect(filter.element.value).toBe('  ePT  ')

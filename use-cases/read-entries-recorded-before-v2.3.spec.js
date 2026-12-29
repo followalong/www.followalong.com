@@ -27,10 +27,10 @@ describe('Read entries recorded before v2.3', () => {
   })
 
   story('still shows the entry as read', () => {
-    expect(app.findAll(`[aria-label="Mark as unread ${readEntryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Mark as unread Was read"]').length).toEqual(1)
   })
 
   test('leaves the untouched entry unread', () => {
-    expect(app.findAll(`[aria-label="Mark as read ${unreadEntryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Mark as read Was never read"]').length).toEqual(1)
   })
 })

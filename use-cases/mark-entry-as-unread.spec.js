@@ -21,11 +21,11 @@ describe('Mark entry as read', () => {
       }
     })
 
-    await app.click(`[aria-label="Mark as unread ${entryId}"]`)
+    await app.click('[aria-label="Mark as unread Entry title"]')
   })
 
   story('toggles the marker', () => {
-    expect(app.findAll(`[aria-label="Mark as read ${entryId}"]`).length).toEqual(1)
+    expect(app.findAll('[aria-label="Mark as read Entry title"]').length).toEqual(1)
   })
 
   event('entries.markUnread', {

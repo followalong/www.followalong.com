@@ -19,7 +19,7 @@ describe('Get back a recently read entry', () => {
   })
 
   story('lists the last entry read first', async () => {
-    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Mark as read Passed by mistake"]')
     await app.click('[aria-label="Recently read"]')
 
     expect(titles(app)).toEqual(['Passed by mistake', 'Read long ago'])
@@ -27,9 +27,9 @@ describe('Get back a recently read entry', () => {
 
   story('shows when each entry was read, newest first', async () => {
     app = await mountApp({ state: { abc123: { config: {}, data: seed.replace(/.*markRead.*/, '') } } })
-    await app.click('[aria-label="Mark as read old"]')
+    await app.click('[aria-label="Mark as read Read long ago"]')
     vi.setSystemTime(Date.now() + 5 * 60000)
-    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Mark as read Passed by mistake"]')
     await app.click('[aria-label="Recently read"]')
 
     const rows = app.findAll('article').map((el) => el.text())
@@ -45,7 +45,7 @@ describe('Get back a recently read entry', () => {
   })
 
   story('h on Home opens the list', async () => {
-    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Mark as read Passed by mistake"]')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }))
     await app.wait()
 
@@ -53,16 +53,16 @@ describe('Get back a recently read entry', () => {
   })
 
   story('Mark unread puts the entry back on Home', async () => {
-    await app.click('[aria-label="Mark as read new"]')
+    await app.click('[aria-label="Mark as read Passed by mistake"]')
     await app.click('[aria-label="Recently read"]')
-    await app.click('[aria-label="Mark as unread new"]')
+    await app.click('[aria-label="Mark as unread Passed by mistake"]')
 
     expect(titles(app)).toEqual(['Read long ago'])
 
     await app.vm.$router.push('/')
     await app.wait()
 
-    expect(app.find('[aria-label="Mark as read new"]').exists()).toEqual(true)
+    expect(app.find('[aria-label="Mark as read Passed by mistake"]').exists()).toEqual(true)
   })
 
   describe('when nothing is read', () => {

@@ -8,7 +8,7 @@ describe('See entries that are recently read', () => {
     app = await mountApp()
     entry = app.vm.queries.entriesForIdentity(app.vm.identity)[0]
 
-    await app.click(`[aria-label="Mark as read ${entry.id}"]`)
+    await app.click(`[aria-label="Mark as read ${app.vm.queries.titleForEntry(entry)}"]`)
     await app.vm.$router.push('/signals/done')
     await app.wait()
   })

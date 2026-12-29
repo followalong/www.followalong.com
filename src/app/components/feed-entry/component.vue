@@ -8,7 +8,7 @@
       :done="isRead"
       :savable="savable"
       :saved="isSaved"
-      :subject="`${entry.id}`"
+      :subject="title || 'untitled entry'"
       :readable="hasContent"
       :poster="poster"
       @done="toggleRead"

@@ -22,7 +22,7 @@ describe('Read a long entry', () => {
 
     expect(app.find(`[aria-label="Content for ${entryId}"]`).exists()).toEqual(false)
 
-    await app.click(`[aria-label="Toggle entry content ${entryId}"]`)
+    await app.click('[aria-label="Toggle entry content Entry title"]')
   })
 
   story('opens the reader with the full content', () => {
@@ -34,7 +34,7 @@ describe('Read a long entry', () => {
     await app.click('[data-reader-done]')
     expect(app.find(`[aria-label="Content for ${entryId}"]`).exists()).toEqual(false)
 
-    await app.click(`[aria-label="Read ${entryId}"]`)
+    await app.click('[aria-label="Read Entry title"]')
 
     expect(app.find(`[aria-label="Content for ${entryId}"]`).text())
       .toContain('This is an entry that has long content.')
