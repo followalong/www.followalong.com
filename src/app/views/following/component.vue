@@ -148,7 +148,9 @@ export default {
       if (!filter) return feeds
 
       return feeds.filter((feed) => {
-        return this.app.queries.titleForFeed(feed).toLowerCase().includes(filter)
+        const { queries } = this.app
+        return [queries.titleForFeed(feed), queries.linkForFeed(feed), queries.urlForFeed(feed)]
+          .some((value) => (value || '').toLowerCase().includes(filter))
       })
     }
   }

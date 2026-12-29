@@ -13,7 +13,8 @@ function render (feeds) {
       unreadEntriesForFeedLength: () => 0,
       lastEntryForFeed: () => null,
       niceDateForEntry: () => '',
-      urlForFeed: (feed) => feed.id
+      linkForFeed: (feed) => feed.site,
+      urlForFeed: (feed) => feed.url
     },
     openSearch: () => {}
   }
@@ -26,6 +27,41 @@ function render (feeds) {
 
 const rows = (wrapper) => wrapper.findAll('[aria-label^="Visit"]').map((row) => row.text())
 const chip = (wrapper) => wrapper.findAll('button').find((b) => b.text().startsWith('Quiet'))
+
+test('finds feeds by site address, feed address, or title', async () => {
+  const wrapper = render([
+    { id: 'a', title: 'Field Notes', site: 'https://Orchard.example', url: 'https://Feeds.example/Field.xml' },
+    { id: 'b', title: 'Beta' }
+  ])
+  const input = wrapper.get('input')
+
+  await input.setValue('  ORCHARD.EXAMPLE  ')
+  expect(rows(wrapper)).toEqual([expect.stringContaining('Field Notes')])
+  await input.setValue('https://feeds.example/field.xml')
+  expect(rows(wrapper)).toEqual([expect.stringContaining('Field Notes')])
+  await input.setValue('bEtA')
+  expect(rows(wrapper)).toEqual([expect.stringContaining('Beta')])
+  await input.setValue('undefined')
+  expect(rows(wrapper)).toEqual([])
+  await input.setValue('')
+  expect(rows(wrapper)).toHaveLength(2)
+})
+
+test('intersects address matches with Quiet and preserves Quiet when cleared', async () => {
+  const wrapper = render([
+    { id: 'a', title: 'Alpha', site: 'https://orchard.example', quiet: 4 },
+    { id: 'b', title: 'Beta', url: 'https://orchard.example/feed.xml' },
+    { id: 'c', title: 'Gamma', quiet: 3 }
+  ])
+  const input = wrapper.get('input')
+
+  await input.setValue('orchard.example')
+  expect(rows(wrapper)).toHaveLength(2)
+  await chip(wrapper).trigger('click')
+  expect(rows(wrapper)).toEqual([expect.stringContaining('Alpha')])
+  await input.setValue('')
+  expect(rows(wrapper)).toEqual([expect.stringContaining('Alpha'), expect.stringContaining('Gamma')])
+})
 
 test('labels quiet feeds and only them', () => {
   const wrapper = render([{ id: 'a', title: 'Alpha', quiet: 4 }, { id: 'b', title: 'Beta' }])
