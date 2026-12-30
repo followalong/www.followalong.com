@@ -3,7 +3,7 @@ import { describe, test, expect } from 'vitest'
 import NavTabs from './component.vue'
 import { DESTINATIONS } from './destinations.js'
 
-const stubs = { RouterLink: { template: '<a :href="to"><slot /></a>', props: ['to'] } }
+const stubs = { RouterLink: { template: '<slot :href="to" />', props: ['to', 'custom'] } }
 
 const tabs = (path = '/', props = {}) => {
   return mount(NavTabs, {

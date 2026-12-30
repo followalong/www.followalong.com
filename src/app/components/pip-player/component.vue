@@ -1,7 +1,7 @@
 <template>
   <div
     data-pip
-    class="fixed bottom-tab-bar inset-x-0 mx-auto w-full max-w-app z-40 flex justify-end pointer-events-none"
+    class="fixed bottom-tab-bar md:bottom-safe-bottom inset-x-0 mx-auto w-full max-w-app z-40 flex justify-end pointer-events-none"
   >
     <div
       data-pip-box

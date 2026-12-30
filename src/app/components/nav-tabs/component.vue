@@ -10,7 +10,9 @@
       :label="destination.label"
       :icon="destination.icon"
       :active="OWNED_BY[destination.to]($route.path)"
+      :reselect-path="destination.to === '/' ? homePath : ''"
       :on="on"
+      @reselect="$emit('reselect')"
     />
   </nav>
 </template>
@@ -22,12 +24,14 @@ import { DESTINATIONS, OWNED_BY } from './destinations.js'
 export default {
   components: { NavItem },
   props: {
+    homePath: { type: String, default: '' },
     on: {
       type: String,
       default: 'surface',
       validator: (value) => ['chrome', 'surface'].includes(value)
     }
   },
+  emits: ['reselect'],
   data: () => ({ DESTINATIONS, OWNED_BY })
 }
 </script>

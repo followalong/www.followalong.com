@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, test, expect } from 'vitest'
 import NavItem from './component.vue'
 
-const stubs = { RouterLink: { template: '<a><slot /></a>', props: ['to'] } }
+const stubs = { RouterLink: { template: '<slot :href="to" />', props: ['to', 'custom'] } }
 
 const item = (props) => {
   return mount(NavItem, {

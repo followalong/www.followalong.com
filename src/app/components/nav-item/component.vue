@@ -1,27 +1,34 @@
 <template>
   <router-link
+    v-slot="{ href, navigate, isExactActive }"
     :to="to"
-    :aria-label="label"
-    :aria-current="active ? 'page' : null"
-    class="min-h-touch flex flex-col items-center justify-center gap-1 rounded-nav py-1.5 transition-colors duration-150"
-    :class="[
-      on === 'chrome' ? 'px-3.5' : 'px-0.5',
-      on === 'chrome' && active ? 'bg-chrome-deep' : ''
-    ]"
+    custom
   >
-    <svg
-      data-nav-icon
-      :class="`h-icon w-icon flex-none ${active ? 'text-accent' : ICON_REST[on]}`"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden="true"
+    <a
+      :href="href"
+      :aria-label="label"
+      :aria-current="active ? 'page' : null"
+      class="min-h-touch flex flex-col items-center justify-center gap-1 rounded-nav py-1.5 transition-colors duration-150"
+      :class="[
+        on === 'chrome' ? 'px-3.5' : 'px-0.5',
+        on === 'chrome' && active ? 'bg-chrome-deep' : ''
+      ]"
+      @click="activate($event, navigate, isExactActive)"
     >
-      <path :d="ICONS[icon] || ICONS.home" />
-    </svg>
-    <span
-      data-nav-label
-      :class="`text-nav ${active ? LABEL_ACTIVE[on] : LABEL_REST[on]}`"
-    >{{ label }}</span>
+      <svg
+        data-nav-icon
+        :class="`h-icon w-icon flex-none ${active ? 'text-accent' : ICON_REST[on]}`"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path :d="ICONS[icon] || ICONS.home" />
+      </svg>
+      <span
+        data-nav-label
+        :class="`text-nav ${active ? LABEL_ACTIVE[on] : LABEL_REST[on]}`"
+      >{{ label }}</span>
+    </a>
   </router-link>
 </template>
 
@@ -47,12 +54,24 @@ export default {
     label: { type: String, required: true },
     icon: { type: String, default: 'home' },
     active: { type: Boolean, default: false },
+    reselectPath: { type: String, default: '' },
     on: {
       type: String,
       default: 'surface',
       validator: (value) => ['chrome', 'surface'].includes(value)
     }
   },
-  data: () => ({ ICONS, ICON_REST, LABEL_REST, LABEL_ACTIVE })
+  emits: ['reselect'],
+  data: () => ({ ICONS, ICON_REST, LABEL_REST, LABEL_ACTIVE }),
+  methods: {
+    activate (event, navigate, isExactActive) {
+      if (!isExactActive && this.reselectPath !== this.$route.path) return navigate(event)
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey) return
+
+      event.preventDefault()
+      this.$emit('reselect')
+    }
+  }
 }
 </script>

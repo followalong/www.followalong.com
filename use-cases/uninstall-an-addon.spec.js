@@ -36,8 +36,8 @@ describe('Uninstall an add-on', () => {
 
   story('is a page under You, not a tab', () => {
     expect(app.find('[aria-label="Page title"]').text()).toEqual('Add-ons')
-    const currentTabs = app.findAll('nav[aria-label="Primary"] [aria-current="page"]')
-    expect(currentTabs.map((tab) => tab.text())).toEqual(['You'])
+    const bars = app.findAll('nav[aria-label="Primary"]')
+    expect(bars.map((bar) => bar.findAll('[aria-current="page"]').map((tab) => tab.text()))).toEqual([['You'], ['You']])
     expect(app.find('[aria-label="Back"]').exists()).toEqual(true)
   })
 

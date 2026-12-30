@@ -37,8 +37,6 @@
         </h1>
       </router-link>
 
-      <slot name="nav" />
-
       <div
         data-bar-slot
         class="h-slot min-w-slot flex-none self-center flex items-center justify-end gap-2"
@@ -46,6 +44,7 @@
         <slot name="action" />
       </div>
     </div>
+    <slot name="nav" />
   </header>
 </template>
 
@@ -55,7 +54,7 @@ import logoIcon from '../../../assets/imgs/logo-house.svg'
 export default {
   props: {
     title: { type: String, required: true },
-    // A sub-page adds the back circle before the logo; it never gains nav.
+    // A sub-page adds the back circle before the logo.
     back: { type: String, default: '' },
     historyBack: { type: Boolean, default: false }
   },

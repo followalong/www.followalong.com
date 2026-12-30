@@ -32,4 +32,14 @@ describe('Visit the primary signal', () => {
   story('redirects to the primary signal', () => {
     expect(app.find('[aria-label="Page title"]').text()).toEqual(expectedSignal.title)
   })
+
+  story('reselects Home on a custom primary signal without leaving the signal', async () => {
+    const route = app.vm.$route
+    app.vm.scrollTo.mockClear()
+
+    await app.click('nav.fixed a[aria-label="Home"]')
+
+    expect(app.vm.$route === route).toBe(true)
+    expect(app.vm.scrollTo.mock.calls).toEqual([[{ top: 0, behavior: 'smooth' }]])
+  })
 })

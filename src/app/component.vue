@@ -8,6 +8,16 @@
       :back="back"
       :history-back="searchFeed && !!$route.params.feedUrl"
     >
+      <template #nav>
+        <div class="hidden md:block px-4 pb-2">
+          <NavTabs
+            on="chrome"
+            :home-path="homePath"
+            class="justify-between"
+            @reselect="returnToTop"
+          />
+        </div>
+      </template>
       <template #action>
         <!-- A page that has actions of its own hands the shell a way to open
  them; the bar outlives the page, so the page takes it back on the way out. -->
@@ -91,7 +101,7 @@
     <main
       ref="main"
       tabindex="-1"
-      class="flex-1 w-full pb-tab-bar"
+      class="flex-1 w-full pb-tab-bar md:pb-0"
     >
       <router-view
         :app="app"
@@ -176,10 +186,11 @@
       </template>
     </Sheet>
 
-    <!-- One nav, in one place, whatever the screen. -->
     <NavTabs
       on="surface"
-      class="fixed bottom-0 inset-x-0 mx-auto w-full max-w-app z-30 border-t border-hairline-strong bg-white pt-3 pb-tab-bar-foot"
+      :home-path="homePath"
+      class="fixed bottom-0 inset-x-0 mx-auto w-full max-w-app z-30 border-t border-hairline-strong bg-white pt-3 pb-tab-bar-foot md:hidden"
+      @reselect="returnToTop"
     />
   </div>
 </template>
@@ -406,6 +417,11 @@ export default {
     }
   },
   computed: {
+    homePath () {
+      const signal = this.identity && this.queries.defaultSignalForIdentity(this.identity)
+      return signal ? `/signals/${this.queries.permalinkForSignal(signal)}` : ''
+    },
+
     searchEntryMeta () {
       const feed = this.queries.feedForIdentity(this.identity, this.searchEntry.feedId)
       const title = feed ? `${this.queries.titleForFeed(feed)} · ` : ''
@@ -579,6 +595,11 @@ export default {
     this.stopSearchHistory()
   },
   methods: {
+    returnToTop () {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      this.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' })
+    },
+
     // A run cannot report its own death, so it says goodbye on the way out and
     // anything that never said it was killed. iOS often gives only the
     // visibility change, so both are listened for.

@@ -100,6 +100,18 @@ test('a card already above the top on load stays unread', () => {
   expect([...read]).toEqual([])
 })
 
+test('scrolling back up past cards leaves them unread', () => {
+  const read = render()
+  scrollTo(900)
+  report(0, 700)
+
+  scrollTo(750)
+  report(0, 850)
+  scrollTo(0)
+
+  expect([...read]).toEqual([])
+})
+
 test('a visible card moved above the top by a layout shift on load stays unread', () => {
   const read = render()
   report(0, 0)
